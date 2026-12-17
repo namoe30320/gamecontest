@@ -1,0 +1,4144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>똥의 분노 (Wrath of Poop)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #140d08;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+    }
+
+    #game-frame {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 480px;
+      max-height: 920px;
+      background: #1f140d;
+      overflow: hidden;
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      z-index: 20;
+      overflow-y: auto;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* 썸네일 화면 */
+    #thumb-screen {
+      background: linear-gradient(180deg, #4b2a16 0%, #2a160b 55%, #160b05 100%);
+      color: #fff5e8;
+      padding: 20px 18px 24px;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+    }
+
+    .top-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-badge {
+      background: rgba(255, 210, 130, 0.16);
+      border: 1px solid rgba(255, 210, 130, 0.45);
+      color: #ffe29e;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .btn-reset {
+      background: rgba(255, 75, 75, 0.2);
+      border: 1.5px solid rgba(255, 110, 110, 0.7);
+      color: #ffd1d1;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-reset:active {
+      transform: scale(0.96);
+    }
+
+    .title-box {
+      margin-top: 6px;
+    }
+
+    .game-title {
+      font-size: 42px;
+      font-weight: 900;
+      color: #ffcf66;
+      text-shadow: 0 4px 0 #592809, 0 8px 20px rgba(0, 0, 0, 0.65);
+      letter-spacing: -1px;
+      margin: 0;
+    }
+
+    .game-subtitle {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: #f4d3a8;
+      font-weight: 600;
+    }
+
+    .promo-banner {
+      width: 100%;
+      background: linear-gradient(135deg, #ff9900 0%, #e65100 100%);
+      color: #fff;
+      border-radius: 16px;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 6px 18px rgba(230, 81, 0, 0.4);
+      border: 2px solid #ffd573;
+    }
+
+    .ending-tracker {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 222, 165, 0.25);
+      border-radius: 16px;
+      padding: 12px 14px;
+      text-align: left;
+    }
+
+    .ending-tracker-title {
+      font-size: 12px;
+      color: #ffd27d;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .ending-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .ending-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .check-mark {
+      font-size: 13px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #bfa68a;
+    }
+
+    .check-mark.done {
+      background: #2ecc71;
+      color: #0b2415;
+    }
+
+    .stage-select-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .stage-jump-btn {
+      background: rgba(255, 232, 190, 0.1);
+      border: 1px solid rgba(255, 222, 165, 0.3);
+      color: #ffe7bf;
+      border-radius: 10px;
+      padding: 7px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .stage-jump-btn.saved {
+      border-color: #ffd05b;
+      background: rgba(255, 208, 91, 0.2);
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(180deg, #ffbe2e 0%, #e07a00 100%);
+      color: #241103;
+      border: 2px solid #ffe59e;
+      border-radius: 18px;
+      padding: 15px 18px;
+      font-size: 19px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 7px 0 #7a3b00, 0 12px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .btn-primary:active {
+      transform: translateY(4px);
+      box-shadow: 0 3px 0 #7a3b00;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 245, 232, 0.14);
+      color: #fff5e8;
+      border: 1.5px solid rgba(255, 245, 232, 0.35);
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* 3엔딩 안내 화면 / 스토리 화면 / 엔딩 화면 */
+    .overlay-card {
+      margin: auto;
+      width: calc(100% - 32px);
+      background: #2b180e;
+      border: 2px solid #e6a853;
+      border-radius: 22px;
+      padding: 20px 18px;
+      color: #fff4e4;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    #info-screen, #story-screen, #ending-screen {
+      background: rgba(16, 9, 5, 0.92);
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .story-box {
+      width: 100%;
+      max-width: 440px;
+      background: #28160c;
+      border: 2px solid #d99b4e;
+      border-radius: 20px;
+      padding: 16px;
+      color: #fff3e2;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .story-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .story-canvas-wrap {
+      width: 100%;
+      height: 220px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1.5px solid rgba(255, 214, 145, 0.35);
+      background: #170c06;
+    }
+
+    .story-canvas-wrap canvas {
+      width: 100%;
+      height: 100%;
+    }
+
+    .story-text {
+      min-height: 76px;
+      font-size: 14px;
+      line-height: 1.55;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 12px;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+
+    .story-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .story-actions button {
+      flex: 1;
+    }
+
+    /* HUD 레이어 */
+    #hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: none;
+    }
+
+    #hud.active {
+      display: block;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hud-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .stat-panel {
+      background: rgba(24, 13, 7, 0.82);
+      border: 1.5px solid rgba(255, 208, 128, 0.45);
+      border-radius: 14px;
+      padding: 8px 11px;
+      color: #fff5e6;
+      min-width: 158px;
+      pointer-events: auto;
+    }
+
+    .stage-label {
+      font-size: 12px;
+      font-weight: 900;
+      color: #ffcf66;
+      margin-bottom: 4px;
+    }
+
+    .hp-bar-bg {
+      width: 100%;
+      height: 11px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 4px;
+    }
+
+    .hp-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ff7b00, #ffcc00);
+      transition: width 0.15s ease;
+    }
+
+    .stat-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffe4ba;
+    }
+
+    .right-hud-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .hud-mini-btn {
+      background: rgba(28, 15, 8, 0.85);
+      border: 1px solid rgba(255, 210, 130, 0.45);
+      color: #ffe8c2;
+      border-radius: 10px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .mission-box {
+      background: rgba(24, 13, 7, 0.85);
+      border: 1.5px solid rgba(255, 208, 128, 0.4);
+      border-radius: 12px;
+      padding: 7px 10px;
+      color: #fff5e6;
+      font-size: 11px;
+      font-weight: 700;
+      max-width: 205px;
+    }
+
+    .mission-line {
+      margin-bottom: 4px;
+    }
+
+    .mission-line:last-child {
+      margin-bottom: 0;
+    }
+
+    .boss-panel {
+      background: rgba(58, 12, 12, 0.88);
+      border: 1.5px solid #ff7b7b;
+      border-radius: 14px;
+      padding: 8px 12px;
+      color: #fff;
+    }
+
+    .boss-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+
+    .boss-hp-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ff2e4c, #ff884d);
+      transition: width 0.15s ease;
+    }
+
+    /* 중앙 배너 / 힌트 / 선택 / 특수 버튼 */
+    #center-toast {
+      position: absolute;
+      top: 30%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(20, 10, 5, 0.9);
+      border: 2px solid #ffd066;
+      color: #fff6e5;
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 900;
+      text-align: center;
+      max-width: 86%;
+      display: none;
+      z-index: 14;
+      pointer-events: none;
+    }
+
+    #center-toast.show {
+      display: block;
+    }
+
+    #steal-btn {
+      position: absolute;
+      top: 44%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: linear-gradient(180deg, #ff3b30, #b80000);
+      color: #fff;
+      border: 3px solid #fff099;
+      border-radius: 18px;
+      padding: 14px 22px;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      display: none;
+      z-index: 16;
+      pointer-events: auto;
+      box-shadow: 0 0 25px rgba(255, 60, 40, 0.85);
+      animation: pulseBtn 0.45s infinite alternate;
+    }
+
+    @keyframes pulseBtn {
+      from { transform: translate(-50%, -50%) scale(1); }
+      to { transform: translate(-50%, -50%) scale(1.08); }
+    }
+
+    #rush-box {
+      position: absolute;
+      top: 34%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 88%;
+      background: rgba(55, 8, 8, 0.94);
+      border: 2.5px solid #ffaa00;
+      border-radius: 18px;
+      padding: 14px;
+      color: #fff;
+      text-align: center;
+      display: none;
+      z-index: 16;
+      pointer-events: auto;
+    }
+
+    #final-throw-btn {
+      margin-top: 10px;
+      width: 100%;
+      background: linear-gradient(180deg, #ffae00, #d94800);
+      color: #1c0b02;
+      border: 2px solid #fff3b0;
+      border-radius: 14px;
+      padding: 13px;
+      font-size: 17px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    #giant-poop-btn {
+      position: absolute;
+      top: 45%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: linear-gradient(180deg, #8b4513, #3e1b04);
+      color: #ffe699;
+      border: 3px solid #ffd54f;
+      border-radius: 20px;
+      padding: 16px 24px;
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+      display: none;
+      z-index: 17;
+      pointer-events: auto;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
+    }
+
+    #choice-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(12, 6, 3, 0.78);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
+      z-index: 18;
+      pointer-events: auto;
+    }
+
+    #choice-modal.active {
+      display: flex;
+    }
+
+    .choice-card {
+      width: 100%;
+      background: #2c180d;
+      border: 2px solid #f0b254;
+      border-radius: 20px;
+      padding: 18px 16px;
+      color: #fff6e8;
+      text-align: center;
+    }
+
+    .choice-title {
+      font-size: 16px;
+      font-weight: 900;
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+
+    .choice-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .choice-btn {
+      background: linear-gradient(180deg, #ffb833, #d96b00);
+      color: #210f03;
+      border: none;
+      border-radius: 13px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    /* 하단 조작 컨트롤 */
+    .controls-bottom {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    .left-cluster {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    #joy-base {
+      position: relative;
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      background: rgba(255, 240, 215, 0.14);
+      border: 2px solid rgba(255, 220, 165, 0.45);
+      touch-action: none;
+    }
+
+    #joy-knob {
+      position: absolute;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      left: 34px;
+      top: 34px;
+      background: radial-gradient(circle at 35% 35%, #ffe08a, #b86514);
+      border: 2px solid #fff3cc;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+    }
+
+    #jump-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #4cd964, #1e8e3e);
+      color: #07210e;
+      border: 2.5px solid #c8f7cf;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #115424;
+      touch-action: manipulation;
+    }
+
+    #jump-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #115424;
+    }
+
+    .right-cluster {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    #awaken-btn {
+      display: none;
+      padding: 9px 13px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #ff5252, #b71c1c);
+      color: #fff;
+      border: 2px solid #ffd180;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      touch-action: manipulation;
+    }
+
+    #awaken-btn:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+
+    #throw-btn {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #a45a2a, #5c2c0d);
+      color: #fff6e5;
+      border: 3px solid #ffd27d;
+      font-size: 14px;
+      font-weight: 900;
+      line-height: 1.2;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #331604, 0 10px 20px rgba(0, 0, 0, 0.55);
+      touch-action: manipulation;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    #throw-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #331604;
+    }
+
+    #throw-btn.hidden {
+      display: none;
+    }
+
+    /* 엔딩 화면 스타일 */
+    .ending-big-title {
+      font-size: 32px;
+      font-weight: 900;
+      color: #6b3410;
+      background: #ffe8c2;
+      padding: 8px 14px;
+      border-radius: 14px;
+      margin: 0 0 10px;
+    }
+
+    .ending-sub-desc {
+      font-size: 13px;
+      color: #2b170b;
+      background: rgba(255, 244, 224, 0.92);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .ending-art-box {
+      width: 100%;
+      height: 170px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid #f0b254;
+      margin-bottom: 14px;
+      background: #1a0f08;
+    }
+
+    .ending-art-box canvas {
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-frame">
+    <canvas id="game-canvas" width="480" height="860"></canvas>
+
+    <!-- 1. 썸네일 화면 -->
+    <div id="thumb-screen" class="screen active">
+      <div class="top-bar">
+        <span class="pill-badge">📱 세로 360° 3인칭 액션</span>
+        <button id="reset-progress-btn" class="btn-reset">🔄 리셋 버튼</button>
+      </div>
+
+      <div class="title-box">
+        <h1 class="game-title">💩 똥의 분노</h1>
+        <p class="game-subtitle">총 6개 스테이지 · 분노한 또아리 똥의 세상 더럽히기</p>
+      </div>
+
+      <div class="promo-banner">
+        ✨ 플레이어의 선택과 행동에 따라 갈리는 3가지 엔딩을 모두 확인하세요! ✨
+      </div>
+
+      <div class="ending-tracker">
+        <div class="ending-tracker-title">🏆 엔딩 해금 현황</div>
+        <div class="ending-item">
+          <span>1. 공존 엔딩 (함께해요♡)</span>
+          <span id="check-coexist" class="check-mark">미달성</span>
+        </div>
+        <div class="ending-item">
+          <span>2. 변기 엔딩 (변기엔딩)</span>
+          <span id="check-toilet" class="check-mark">미달성</span>
+        </div>
+        <div class="ending-item">
+          <span>3. 지구멸망 엔딩 (지구 멸망!)</span>
+          <span id="check-doom" class="check-mark">미달성</span>
+        </div>
+      </div>
+
+      <div class="stage-select-row" id="stage-quick-bar">
+        <button class="stage-jump-btn" data-st="1">ST.1 집</button>
+        <button class="stage-jump-btn" data-st="2">ST.2 중학교</button>
+        <button class="stage-jump-btn" data-st="3">ST.3 기차역</button>
+        <button class="stage-jump-btn" data-st="4">ST.4 롯데월드</button>
+        <button class="stage-jump-btn" data-st="5">ST.5 공항</button>
+        <button class="stage-jump-btn" data-st="6">ST.6 정상회담</button>
+      </div>
+
+      <button id="start-thumb-btn" class="btn-primary">게임 시작하기</button>
+    </div>
+
+    <!-- 2. 3엔딩 안내 화면 -->
+    <div id="info-screen" class="screen">
+      <div class="overlay-card">
+        <h2 style="margin:0 0 10px; color:#ffcf66; font-size:22px;">🎭 3가지 엔딩 안내</h2>
+        <p style="font-size:14px; line-height:1.6; margin:0 0 16px;">
+          이 게임은 플레이어의 <strong>선택과 행동</strong>에 따라<br/>
+          <strong>공존 엔딩</strong>, <strong>변기 엔딩</strong>, <strong>지구멸망 엔딩</strong><br/>
+          총 <strong>3가지 엔딩</strong>으로 나뉩니다!
+        </p>
+        <button id="info-ok-btn" class="btn-primary">OK</button>
+      </div>
+    </div>
+
+    <!-- 3. 애니메이션 스토리 화면 -->
+    <div id="story-screen" class="screen">
+      <div class="story-box">
+        <div class="story-top">
+          <span class="pill-badge">🎬 오프닝 애니메이션</span>
+          <button id="skip-story-btn" class="hud-mini-btn">스킵 ⏭</button>
+        </div>
+        <div class="story-canvas-wrap">
+          <canvas id="story-canvas" width="420" height="220"></canvas>
+        </div>
+        <div id="story-caption" class="story-text"></div>
+        <div class="story-actions">
+          <button id="next-story-btn" class="btn-primary" style="padding:11px; font-size:15px;">다음 ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. 인게임 HUD -->
+    <div id="hud">
+      <div class="hud-top">
+        <div class="hud-row">
+          <div class="stat-panel">
+            <div id="hud-stage-title" class="stage-label">STAGE 1. 나를 싼 인간의 집</div>
+            <div class="hp-bar-bg">
+              <div id="player-hp-bar" class="hp-bar-fill"></div>
+            </div>
+            <div class="stat-meta">
+              <span id="player-hp-text">HP 100/100</span>
+              <span id="player-lives-text">❤️ x4</span>
+            </div>
+            <div id="progress-sub-text" style="font-size:11px; color:#ffd580; margin-top:3px; font-weight:800;">
+              투척 게이지: 0/20
+            </div>
+            <div style="width:100%; height:6px; background:rgba(255,255,255,0.14); border-radius:999px; overflow:hidden; margin-top:3px;">
+              <div id="throw-gauge-bar" style="height:100%; width:0%; background:linear-gradient(90deg, #b87333, #ffcf66); transition:width 0.12s ease;"></div>
+            </div>
+          </div>
+
+          <div class="right-hud-col">
+            <div style="display:flex; gap:5px;">
+              <button id="hud-thumb-btn" class="hud-mini-btn">썸네일</button>
+              <button id="hud-action-btn" class="hud-mini-btn" style="display:none; background:#ff9800; color:#1b0d03;">상호작용</button>
+            </div>
+            <div id="mission-box" class="mission-box" style="display:none;"></div>
+          </div>
+        </div>
+
+        <div id="boss-panel" class="boss-panel" style="display:none;">
+          <div class="boss-header">
+            <span id="boss-name-text">BOSS</span>
+            <span id="boss-hp-text">200 / 200</span>
+          </div>
+          <div class="hp-bar-bg" style="margin-bottom:0; background:rgba(0,0,0,0.45);">
+            <div id="boss-hp-bar" class="boss-hp-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="center-toast"></div>
+
+      <!-- 스테이지 3 보스 똥총 뺏기 버튼 -->
+      <button id="steal-btn">🔥 똥총 뺏기! 🔥</button>
+
+      <!-- 스테이지 6 최종변기 변기러시 -->
+      <div id="rush-box">
+        <div style="font-size:15px; font-weight:900; color:#ffd54f;">🚨 변기 러시 발동! 🚨</div>
+        <div id="rush-timer-text" style="font-size:13px; margin-top:4px; font-weight:800;">남은 시간: 30.0초 | 최종투척: 0 / 100</div>
+        <button id="final-throw-btn">💥 최종투척 (1회)</button>
+      </div>
+
+      <!-- 스테이지 6 자이언트 풉 버튼 -->
+      <button id="giant-poop-btn">🌋 자이언트 풉! 🌋</button>
+
+      <!-- 하단 조작 -->
+      <div class="controls-bottom">
+        <div class="left-cluster">
+          <div id="joy-base">
+            <div id="joy-knob"></div>
+          </div>
+          <button id="jump-btn">점프</button>
+        </div>
+
+        <div class="right-cluster">
+          <button id="awaken-btn">⚡ 똥총 각성</button>
+          <button id="throw-btn">💩<br/>투척</button>
+        </div>
+      </div>
+
+      <!-- 보스전 돌입 브리핑 모달 (보스 설명 + 대사 + 기술 설명) -->
+      <div id="boss-intro-modal" style="position:absolute; inset:0; background:rgba(12,6,3,0.84); display:none; justify-content:center; align-items:center; padding:18px; z-index:19; pointer-events:auto;">
+        <div class="choice-card" style="text-align:left; border-color:#ff7b7b;">
+          <div id="boss-intro-badge" style="display:inline-block; background:#b71c1c; color:#fff; font-size:11px; font-weight:900; padding:3px 9px; border-radius:999px; margin-bottom:6px;">BOSS WARNING</div>
+          <div id="boss-intro-name" style="font-size:19px; font-weight:900; color:#ffcf66; margin-bottom:8px;"></div>
+          <div id="boss-intro-desc" style="font-size:13px; color:#ffe8cc; line-height:1.45; margin-bottom:10px; background:rgba(255,255,255,0.06); padding:9px 11px; border-radius:10px;"></div>
+          <blockquote id="boss-intro-quote" style="margin:0 0 12px; padding:9px 12px; border-left:4px solid #ff7043; background:rgba(255,112,67,0.14); border-radius:8px; font-size:13px; font-weight:800; color:#fff3e0; line-height:1.45;"></blockquote>
+          <div style="font-size:12px; font-weight:900; color:#ffd54f; margin-bottom:6px;">⚔️ 보스 기술 설명</div>
+          <div id="boss-intro-skills" style="font-size:12px; color:#fff5e6; line-height:1.5; background:rgba(0,0,0,0.35); padding:9px 11px; border-radius:10px; margin-bottom:14px;"></div>
+          <button id="boss-intro-start-btn" class="choice-btn" style="width:100%; font-size:15px;">보스전 시작! ▶</button>
+        </div>
+      </div>
+
+      <!-- 선택지 / 사망 팝업 모달 -->
+      <div id="choice-modal">
+        <div class="choice-card">
+          <div id="choice-title" class="choice-title"></div>
+          <div id="choice-btns" class="choice-btns"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. 엔딩 화면 -->
+    <div id="ending-screen" class="screen">
+      <div class="overlay-card">
+        <h2 id="ending-big-title" class="ending-big-title">함께해요♡</h2>
+        <div id="ending-sub-desc" class="ending-sub-desc"></div>
+        <div class="ending-art-box">
+          <canvas id="ending-canvas" width="380" height="170"></canvas>
+        </div>
+        <button id="new-game-btn" class="btn-primary">새 게임하기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'wrath_of_poop_save_v1';
+
+      const defaultSave = () => ({
+        endings: { coexist: false, toilet: false, doom: false },
+        unlockedStage: 1,
+        savedStage: null // { stage: number, maxHp: number, weapon: string }
+      });
+
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultSave();
+          const parsed = JSON.parse(raw);
+          return {
+            endings: {
+              coexist: !!(parsed.endings && parsed.endings.coexist),
+              toilet: !!(parsed.endings && parsed.endings.toilet),
+              doom: !!(parsed.endings && parsed.endings.doom)
+            },
+            unlockedStage: parsed.unlockedStage || 1,
+            savedStage: parsed.savedStage || null
+          };
+        } catch (e) {
+          return defaultSave();
+        }
+      }
+
+      let saveData = loadSave();
+
+      function persistSave() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+        } catch (e) {}
+        refreshThumbnailUI();
+      }
+
+      // Web Audio 간단 효과음
+      let audioCtx = null;
+      function playSound(type) {
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (!audioCtx || audioCtx.state === 'suspended') {
+            if (audioCtx) audioCtx.resume();
+          }
+          if (!audioCtx) return;
+
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          if (type === 'poop') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.exponentialRampToValueAtTime(52, now + 0.14);
+            gain.gain.setValueAtTime(0.16, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+            osc.start(now);
+            osc.stop(now + 0.15);
+          } else if (type === 'jump') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.exponentialRampToValueAtTime(520, now + 0.13);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            osc.start(now);
+            osc.stop(now + 0.14);
+          } else if (type === 'boss') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(110, now);
+            osc.frequency.linearRampToValueAtTime(75, now + 0.35);
+            gain.gain.setValueAtTime(0.16, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+            osc.start(now);
+            osc.stop(now + 0.36);
+          } else if (type === 'giant') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(95, now);
+            osc.frequency.linearRampToValueAtTime(38, now + 0.85);
+            gain.gain.setValueAtTime(0.25, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+            osc.start(now);
+            osc.stop(now + 0.9);
+          } else if (type === 'click') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.exponentialRampToValueAtTime(660, now + 0.08);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+            osc.start(now);
+            osc.stop(now + 0.09);
+          }
+        } catch (e) {}
+      }
+
+      let bossBgmTimer = null;
+      let bossBgmStep = 0;
+      const bossMelodyNotes = [146.83, 174.61, 220.0, 207.65, 146.83, 196.0, 174.61, 130.81];
+
+      function startBossBGM() {
+        stopBossBGM();
+        bossBgmStep = 0;
+        const playStep = () => {
+          if (!state.boss || state.s6.rushActive) return;
+          try {
+            if (!audioCtx) {
+              const Ctx = window.AudioContext || window.webkitAudioContext;
+              if (Ctx) audioCtx = new Ctx();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+              audioCtx.resume();
+            }
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const freq = bossMelodyNotes[bossBgmStep % bossMelodyNotes.length];
+            bossBgmStep++;
+
+            const osc = audioCtx.createOscillator();
+            const sub = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now);
+
+            sub.type = 'triangle';
+            sub.frequency.setValueAtTime(freq * 0.5, now);
+
+            gain.gain.setValueAtTime(0.055, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+
+            osc.connect(gain);
+            sub.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(now);
+            sub.start(now);
+            osc.stop(now + 0.27);
+            sub.stop(now + 0.27);
+          } catch (e) {}
+        };
+        playStep();
+        bossBgmTimer = setInterval(playStep, 280);
+      }
+
+      function stopBossBGM() {
+        if (bossBgmTimer) {
+          clearInterval(bossBgmTimer);
+          bossBgmTimer = null;
+        }
+      }
+
+      // DOM 요소 참조
+      const screens = {
+        thumb: document.getElementById('thumb-screen'),
+        info: document.getElementById('info-screen'),
+        story: document.getElementById('story-screen'),
+        ending: document.getElementById('ending-screen')
+      };
+      const hudEl = document.getElementById('hud');
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      function showScreen(name) {
+        Object.keys(screens).forEach(k => {
+          screens[k].classList.remove('active');
+          screens[k].style.display = 'none';
+        });
+        hudEl.classList.remove('active');
+        hudEl.style.display = 'none';
+        if (name === 'hud') {
+          hudEl.classList.add('active');
+          hudEl.style.display = 'block';
+        } else if (screens[name]) {
+          screens[name].classList.add('active');
+          screens[name].style.display = 'flex';
+        }
+      }
+
+      function refreshThumbnailUI() {
+        const c1 = document.getElementById('check-coexist');
+        const c2 = document.getElementById('check-toilet');
+        const c3 = document.getElementById('check-doom');
+
+        const coexistDone = !!(saveData && saveData.endings && saveData.endings.coexist);
+        const toiletDone = !!(saveData && saveData.endings && saveData.endings.toilet);
+        const doomDone = !!(saveData && saveData.endings && saveData.endings.doom);
+
+        if (c1) {
+          c1.textContent = coexistDone ? '✔ 달성' : '미달성';
+          c1.className = 'check-mark' + (coexistDone ? ' done' : '');
+        }
+        if (c2) {
+          c2.textContent = toiletDone ? '✔ 달성' : '미달성';
+          c2.className = 'check-mark' + (toiletDone ? ' done' : '');
+        }
+        if (c3) {
+          c3.textContent = doomDone ? '✔ 달성' : '미달성';
+          c3.className = 'check-mark' + (doomDone ? ' done' : '');
+        }
+
+        document.querySelectorAll('.stage-jump-btn').forEach(btn => {
+          const st = Number(btn.dataset.st);
+          const isSaved = !!(saveData && saveData.savedStage && saveData.savedStage.stage === st);
+          btn.classList.toggle('saved', isSaved);
+          btn.classList.remove('checked', 'active', 'selected');
+          btn.removeAttribute('aria-checked');
+          const names = ['', 'ST.1 집', 'ST.2 중학교', 'ST.3 기차역', 'ST.4 롯데월드', 'ST.5 공항', 'ST.6 정상회담'];
+          btn.textContent = (isSaved ? '💾 ' : '') + names[st];
+        });
+      }
+
+      refreshThumbnailUI();
+
+      function resetAllGameRecords() {
+        saveData = defaultSave();
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+        } catch (e) {}
+
+        // 진행 중이던 인게임/스테이지 상태도 함께 초기화
+        stopBossBGM();
+        state.boss = null;
+        state.throwCount = 0;
+        state.hakoCount = 0;
+        state.projectiles = [];
+        state.enemyProjectiles = [];
+        state.bossFx = [];
+        state.particles = [];
+        state.poopDecals = [];
+        state.player.hp = 100;
+        state.player.maxHp = 100;
+        state.player.lives = 4;
+        state.player.weapon = 'poop';
+        state.player.awakenCooldown = 0;
+
+        document.getElementById('boss-panel').style.display = 'none';
+        document.getElementById('steal-btn').style.display = 'none';
+        document.getElementById('rush-box').style.display = 'none';
+        document.getElementById('giant-poop-btn').style.display = 'none';
+
+        refreshThumbnailUI();
+        updateWeaponButtons();
+        updateHUD();
+        showToast('모든 게임 기록과 체크표시가 초기화되었습니다!', 1800);
+      }
+
+      // 리셋 버튼
+      document.getElementById('reset-progress-btn').addEventListener('click', () => {
+        openChoiceModal('3가지 엔딩 체크 기록과 저장 데이터를 모두 리셋할까요?', [
+          {
+            label: '네, 전부 초기화합니다',
+            action: () => {
+              resetAllGameRecords();
+            }
+          },
+          { label: '취소', action: () => {} }
+        ]);
+      });
+
+      // 썸네일 -> 3엔딩 안내 -> OK -> 스토리
+      const startThumbBtn = document.getElementById('start-thumb-btn');
+      function goToInfoScreen(ev) {
+        if (ev && ev.preventDefault) ev.preventDefault();
+        try { playSound('click'); } catch (e) {}
+        showScreen('info');
+      }
+      if (startThumbBtn) {
+        startThumbBtn.addEventListener('click', goToInfoScreen);
+        startThumbBtn.onclick = goToInfoScreen;
+      }
+
+      const infoOkBtn = document.getElementById('info-ok-btn');
+      function goToStoryFromInfo(ev) {
+        if (ev && ev.preventDefault) ev.preventDefault();
+        try { playSound('click'); } catch (e) {}
+        startStorySequence();
+      }
+      if (infoOkBtn) {
+        infoOkBtn.addEventListener('click', goToStoryFromInfo);
+        infoOkBtn.onclick = goToStoryFromInfo;
+      }
+
+      document.addEventListener('click', (e) => {
+        const target = e.target && e.target.closest ? e.target.closest('#start-thumb-btn, #info-ok-btn') : null;
+        if (!target) return;
+        if (target.id === 'start-thumb-btn') {
+          goToInfoScreen(e);
+        } else if (target.id === 'info-ok-btn') {
+          goToStoryFromInfo(e);
+        }
+      });
+
+      document.querySelectorAll('.stage-jump-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const st = Number(btn.dataset.st);
+          try { playSound('click'); } catch (e) {}
+          if (saveData.savedStage && saveData.savedStage.stage === st) {
+            enterStage(st, { fromSave: true });
+          } else {
+            showToast('저장된 스테이지가 아니어서 바로 시작할 수 없습니다. [게임 시작하기]로 진행해 주세요!', 1800);
+          }
+        });
+      });
+
+      // 스토리 애니메이션
+      const storyScenes = [
+        {
+          mode: 'flush',
+          text: '한 인간이 똥을 싸고 시원하게 물을 내렸습니다. 주인공 똥은 빙글빙글 돌며 하수구로 빨려 들어갔어요!'
+        },
+        {
+          mode: 'weep',
+          text: '하수구 깊은 곳에서 훌쩍이며 우는 선배 똥들을 발견했습니다. "왜 우세요?" 묻자 "인간들이 이유 없이 우리를 너무 혐오해서 상처받았어..."라고 답하네요.'
+        },
+        {
+          mode: 'vow',
+          text: '눈에 불을 켠 주인공 똥이 외칩니다! "똥보다 더러운 인간들.. 전부 파괴해버릴거야..!" 그리고 변기를 타고 올라와 화장실에 당도했습니다.'
+        }
+      ];
+
+      let storyIdx = 0;
+      let storyAnimFrame = null;
+      const storyCanvas = document.getElementById('story-canvas');
+      const sCtx = storyCanvas.getContext('2d');
+
+      function drawPoopCharacter(context, x, y, r, angry, tear) {
+        context.save();
+        context.translate(x, y);
+        context.fillStyle = '#6d3914';
+        context.strokeStyle = '#381b07';
+        context.lineWidth = 2.5;
+
+        // 또아리 3단
+        context.beginPath();
+        context.ellipse(0, r * 0.55, r * 1.15, r * 0.45, 0, 0, Math.PI * 2);
+        context.fill();
+        context.stroke();
+
+        context.beginPath();
+        context.ellipse(0, r * 0.05, r * 0.9, r * 0.42, 0, 0, Math.PI * 2);
+        context.fill();
+        context.stroke();
+
+        context.beginPath();
+        context.arc(0, -r * 0.48, r * 0.52, 0, Math.PI * 2);
+        context.fill();
+        context.stroke();
+
+        // 눈
+        context.fillStyle = '#fff';
+        context.beginPath();
+        context.arc(-r * 0.3, -r * 0.1, r * 0.22, 0, Math.PI * 2);
+        context.arc(r * 0.3, -r * 0.1, r * 0.22, 0, Math.PI * 2);
+        context.fill();
+
+        context.fillStyle = angry ? '#ff2a2a' : '#1a0f08';
+        context.beginPath();
+        context.arc(-r * 0.3, -r * 0.1, r * 0.11, 0, Math.PI * 2);
+        context.arc(r * 0.3, -r * 0.1, r * 0.11, 0, Math.PI * 2);
+        context.fill();
+
+        if (angry) {
+          context.strokeStyle = '#ff3b30';
+          context.lineWidth = 3;
+          context.beginPath();
+          context.moveTo(-r * 0.52, -r * 0.36);
+          context.lineTo(-r * 0.1, -r * 0.22);
+          context.moveTo(r * 0.52, -r * 0.36);
+          context.lineTo(r * 0.1, -r * 0.22);
+          context.stroke();
+        }
+
+        if (tear) {
+          context.fillStyle = '#5ec8ff';
+          context.beginPath();
+          context.arc(-r * 0.34, r * 0.16, r * 0.09, 0, Math.PI * 2);
+          context.arc(r * 0.34, r * 0.16, r * 0.09, 0, Math.PI * 2);
+          context.fill();
+        }
+
+        // 입
+        context.strokeStyle = '#240f04';
+        context.lineWidth = 2.5;
+        context.beginPath();
+        if (angry) {
+          context.arc(0, r * 0.26, r * 0.24, Math.PI, 0);
+        } else {
+          context.arc(0, r * 0.16, r * 0.2, 0.15 * Math.PI, 0.85 * Math.PI);
+        }
+        context.stroke();
+        context.restore();
+      }
+
+      function drawRoundedRect(context, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        context.beginPath();
+        context.moveTo(x + radius, y);
+        context.lineTo(x + w - radius, y);
+        context.quadraticCurveTo(x + w, y, x + w, y + radius);
+        context.lineTo(x + w, y + h - radius);
+        context.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+        context.lineTo(x + radius, y + h);
+        context.quadraticCurveTo(x, y + h, x, y + h - radius);
+        context.lineTo(x, y + radius);
+        context.quadraticCurveTo(x, y, x + radius, y);
+        context.closePath();
+      }
+
+      function renderStoryScene(t) {
+        const scene = storyScenes[storyIdx];
+        sCtx.clearRect(0, 0, storyCanvas.width, storyCanvas.height);
+        sCtx.fillStyle = scene.mode === 'flush' ? '#173752' : scene.mode === 'weep' ? '#1c2621' : '#3b150c';
+        sCtx.fillRect(0, 0, storyCanvas.width, storyCanvas.height);
+
+        const cx = storyCanvas.width / 2;
+        const cy = storyCanvas.height / 2 + 8;
+
+        if (scene.mode === 'flush') {
+          for (let i = 4; i >= 1; i--) {
+            sCtx.strokeStyle = `rgba(130, 215, 255, ${0.2 + i * 0.14})`;
+            sCtx.lineWidth = 3;
+            sCtx.beginPath();
+            sCtx.ellipse(cx, cy, i * 32, i * 16, Math.sin(t * 0.004 + i) * 0.25, 0, Math.PI * 2);
+            sCtx.stroke();
+          }
+          const yOffset = ((t * 0.06) % 120) - 60;
+          drawPoopCharacter(sCtx, cx + Math.sin(t * 0.01) * 24, cy + yOffset, 24, false, false);
+        } else if (scene.mode === 'weep') {
+          drawPoopCharacter(sCtx, cx - 105, cy + 12, 22, false, true);
+          drawPoopCharacter(sCtx, cx - 35, cy + 16, 20, false, true);
+          drawPoopCharacter(sCtx, cx + 65, cy + Math.sin(t * 0.008) * 6, 25, false, false);
+        } else {
+          // 변기 실루엣 + 분노 똥
+          sCtx.fillStyle = '#f2f6fa';
+          drawRoundedRect(sCtx, cx - 48, cy - 10, 96, 56, 14);
+          sCtx.fill();
+          drawPoopCharacter(sCtx, cx, cy - 34 + Math.sin(t * 0.012) * 5, 28, true, false);
+        }
+      }
+
+      window.startStorySequence = startStorySequence;
+      function startStorySequence() {
+        storyIdx = 0;
+        showScreen('story');
+        updateStoryCaption();
+        cancelAnimationFrame(storyAnimFrame);
+        const loop = (now) => {
+          renderStoryScene(now);
+          storyAnimFrame = requestAnimationFrame(loop);
+        };
+        storyAnimFrame = requestAnimationFrame(loop);
+      }
+
+      function updateStoryCaption() {
+        document.getElementById('story-caption').textContent = storyScenes[storyIdx].text;
+        document.getElementById('next-story-btn').textContent =
+          storyIdx < storyScenes.length - 1 ? '다음 ▶' : '스테이지 1 시작! ▶';
+      }
+
+      document.getElementById('next-story-btn').addEventListener('click', () => {
+        try { playSound('click'); } catch (e) {}
+        if (storyIdx < storyScenes.length - 1) {
+          storyIdx++;
+          updateStoryCaption();
+        } else {
+          cancelAnimationFrame(storyAnimFrame);
+          enterStage(1, { fromSave: false });
+        }
+      });
+
+      function handleSkipStoryNow() {
+        try { playSound('click'); } catch (e) {}
+        try { cancelAnimationFrame(storyAnimFrame); } catch (e) {}
+        showScreen('hud');
+        enterStage(1, { fromSave: false });
+        try { renderGame(performance.now()); } catch (e) {}
+      }
+      window.handleSkipStoryNow = handleSkipStoryNow;
+      document.getElementById('skip-story-btn').addEventListener('click', handleSkipStoryNow);
+
+      // 토스트 & 모달 헬퍼
+      let toastTimer = null;
+      function showToast(msg, duration = 1800) {
+        const el = document.getElementById('center-toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove('show');
+        }, duration);
+      }
+
+      function openChoiceModal(title, options) {
+        const modal = document.getElementById('choice-modal');
+        const titleEl = document.getElementById('choice-title');
+        const btnsEl = document.getElementById('choice-btns');
+        titleEl.innerHTML = title;
+        btnsEl.innerHTML = '';
+        options.forEach(opt => {
+          const b = document.createElement('button');
+          b.className = 'choice-btn';
+          b.textContent = opt.label;
+          b.addEventListener('click', () => {
+            try { playSound('click'); } catch (e) {}
+            modal.classList.remove('active');
+            opt.action();
+          });
+          btnsEl.appendChild(b);
+        });
+        modal.classList.add('active');
+      }
+
+      // 게임 상태
+      const state = {
+        stage: 1,
+        player: {
+          x: 240,
+          y: 520,
+          z: 0,
+          vz: 0,
+          r: 22,
+          hp: 100,
+          maxHp: 100,
+          lives: 4,
+          hakoCount: 0, // 하꼬 규칙 발동 횟수
+          weapon: 'poop', // 'poop' | 'poopgun' | 'dagger' | 'twin' | 'bazooka'
+          awakenCooldown: 0, // 초 단위 (60초)
+          facingAngle: 0
+        },
+        camYaw: 0,
+        spinIntroTimer: 0,
+        spinIntroCallback: null,
+        tutorialOpen: false,
+        throwCount: 0,
+        poopDecals: [],
+        projectiles: [],
+        enemyProjectiles: [],
+        bossFx: [],
+        particles: [],
+        boss: null, // { name, hp, maxHp, x, y, r, phase, attackTimer, patternIndex }
+        // 스테이지 2 전용
+        s2: {
+          phase: 'road', // 'road' | 'school'
+          lightTimer: 0,
+          isGreenLight: true,
+          floor: 1,
+          room: '복도',
+          studentsHit: new Set(),
+          class3_3Students: Array.from({ length: 26 }, (_, idx) => ({
+            id: idx + 1,
+            name: `3-3 #${idx + 1}`,
+            x: 245 + (idx % 6) * 34,
+            y: 255 + Math.floor(idx / 6) * 34,
+            hit: false
+          })),
+          hall1Hits: 0,
+          cafeteriaHits: 0,
+          missionsDone: [false, false, false],
+          cars: [],
+          carSpawnTimer: 0.6
+        },
+        // 스테이지 3 전용
+        s3: {
+          womanSpawned: false,
+          woman: { x: 320, y: 260, active: false, awayTimer: 0, warned: false },
+          inTrainToilet: false,
+          stealBtnTimer: 0
+        },
+        // 스테이지 4 전용
+        s4: {
+          inMall: false,
+          poopGunDied: false,
+          q1Asked: false,
+          q2Asked: false,
+          q3Asked: false,
+          tourProgress: 0,
+          tourActive: false,
+          toiletEndingMode: false,
+          targetObj: null // { x, y, label, kind }
+        },
+        // 스테이지 5 전용
+        s5: {
+          arrived: false,
+          checkpointReady: false
+        },
+        // 스테이지 6 전용
+        s6: {
+          subPhase: 'guards', // 'guards' | 'final_toilet' | 'rush' | 'giant_ready'
+          rushActive: false,
+          rushTimer: 30,
+          finalThrows: 0
+        }
+      };
+
+      const stageNames = {
+        1: 'STAGE 1. 나를 싼 인간의 집',
+        2: 'STAGE 2. 남외중학교',
+        3: 'STAGE 3. 기차역',
+        4: 'STAGE 4. 롯데월드',
+        5: 'STAGE 5. 공항',
+        6: 'FINAL STAGE 6. 정상회담'
+      };
+
+      function getStageBaseLives(st) {
+        if (st === 1 || st === 2) return 4;
+        return 6;
+      }
+
+      window.enterStage = function(st, opts) { enterStage(st, opts); };
+      function enterStage(st, opts = {}) {
+        state.stage = st;
+        state.projectiles = [];
+        state.enemyProjectiles = [];
+        state.bossFx = [];
+        state.particles = [];
+        state.poopDecals = [];
+        stopBossBGM();
+        state.boss = null;
+        state.throwCount = 0;
+        state.tutorialOpen = false;
+        state.spinIntroTimer = 0;
+        state.spinIntroCallback = null;
+
+        const p = state.player;
+        p.x = canvas.width / 2;
+        p.y = canvas.height * 0.58;
+        p.z = 0;
+        p.vz = 0;
+        p.awakenCooldown = 0;
+
+        if (opts.fromSave && saveData.savedStage && saveData.savedStage.stage === st) {
+          p.maxHp = saveData.savedStage.maxHp;
+          p.weapon = saveData.savedStage.weapon;
+        } else if (!opts.keepProgress) {
+          if (st === 1) { p.maxHp = 100; p.weapon = 'poop'; }
+          else if (st === 2) { p.maxHp = 200; p.weapon = 'poopgun'; }
+          else if (st === 3) { p.maxHp = 250; p.weapon = 'poopgun'; }
+          else if (st === 4) { p.maxHp = 300; p.weapon = 'poopgun'; }
+          else if (st === 5) { p.maxHp = 400; p.weapon = 'twin'; }
+          else if (st === 6) { p.maxHp = 500; p.weapon = 'bazooka'; }
+          p.lives = getStageBaseLives(st);
+          state.hakoCount = 0;
+        }
+
+        p.hp = p.maxHp;
+
+        // 스테이지별 초기화
+        state.s2 = {
+          phase: 'road',
+          lightTimer: 0,
+          isGreenLight: false,
+          floor: 1,
+          room: '급식실',
+          studentsHit: new Set(),
+          hall1Hits: 0,
+          cafeteriaHits: 0,
+          missionsDone: [false, false, false],
+          cars: [],
+          carSpawnTimer: 0.6,
+          floorCooldown: 0
+        };
+        state.s3 = {
+          womanSpawned: false,
+          woman: { x: 340, y: 260, active: false, awayTimer: 0, warned: false },
+          inTrainToilet: false,
+          stealBtnTimer: 0,
+          passengers: [
+            { x: 110, y: 250, label: '🧳 여행객1', hit: 0 },
+            { x: 240, y: 235, label: '👔 직장인', hit: 0 },
+            { x: 370, y: 255, label: '🎒 학생', hit: 0 },
+            { x: 145, y: 365, label: '🧢 역무원', hit: 0 },
+            { x: 335, y: 370, label: '👵 승객2', hit: 0 }
+          ]
+        };
+        state.s4 = {
+          inMall: false,
+          poopGunDied: false,
+          q1Asked: false,
+          q2Asked: false,
+          q3Asked: false,
+          tourProgress: 0,
+          tourActive: false,
+          toiletEndingMode: false,
+          targetObj: null
+        };
+        state.s5 = {
+          arrived: false,
+          checkpointReady: false
+        };
+        state.s6 = {
+          subPhase: 'guards',
+          rushActive: false,
+          rushTimer: 30,
+          finalThrows: 0
+        };
+
+        document.getElementById('steal-btn').style.display = 'none';
+        document.getElementById('rush-box').style.display = 'none';
+        document.getElementById('giant-poop-btn').style.display = 'none';
+        document.getElementById('boss-panel').style.display = 'none';
+        document.getElementById('hud-action-btn').style.display = 'none';
+
+        showScreen('hud');
+        updateWeaponButtons();
+        updateHUD();
+
+        if (st === 1) {
+          state.spinIntroTimer = 2.0;
+          state.spinIntroCallback = () => {
+            openChoiceModal(
+              '🎮 <strong>조작 설명</strong><br/>' +
+              '• 좌측 하단 조이스틱: 이동<br/>' +
+              '• <strong>점프</strong> 버튼: 점프 (공격 회피!)<br/>' +
+              '• 우측 하단 <strong>투척</strong> 버튼: 똥 던지기<br/>' +
+              '• 목표: 똥을 <strong>20회</strong> 투척해 보스전 돌입!',
+              [{ label: '이해했어!', action: () => {} }]
+            );
+          };
+        } else if (st === 2) {
+          state.s2.carSpawnTimer = 0.05;
+          showToast('집 밖 남외중 도로! 🔴 빨간불입니다 — 초록불로 바뀔 때까지 기다리세요!', 2400);
+        } else if (st === 3) {
+          showToast('서울행 기차역! 똥을 330회 투척해 보세요.', 2400);
+        } else if (st === 4) {
+          showToast('서울 도착! 화살표를 따라 호텔로 가세요.', 2400);
+          state.s4.targetObj = { x: 240, y: 210, label: '🏨 호텔 입구', kind: 'hotel' };
+        } else if (st === 5) {
+          openChoiceModal(
+            '✈️ 서울 일정을 마쳤습니다! 공항으로 이동할까요?',
+            [
+              {
+                label: '공항으로 가기',
+                action: () => {
+                  state.s5.arrived = true;
+                  state.s5.checkpointReady = false;
+                  showToast('공항 도착! 똥을 480회 투척해야 [검색대로 가기] 버튼이 나타납니다.', 2600);
+                  updateHUD();
+                }
+              }
+            ]
+          );
+        } else if (st === 6) {
+          showToast('"지금부터 이 지구는 우리 똥이 지배한다!" 정상회담 보스전 시작!', 2600);
+          startStage6GuardsBoss();
+        }
+      }
+
+      function updateWeaponButtons() {
+        const throwBtn = document.getElementById('throw-btn');
+        const awakenBtn = document.getElementById('awaken-btn');
+        const w = state.player.weapon;
+
+        if (state.stage === 4 && state.s4.poopGunDied && !state.s4.q2Asked) {
+          throwBtn.classList.add('hidden');
+          awakenBtn.style.display = 'none';
+          return;
+        }
+        throwBtn.classList.remove('hidden');
+
+        if (w === 'poop') {
+          throwBtn.innerHTML = '💩<br/>투척';
+          awakenBtn.style.display = 'none';
+        } else if (w === 'poopgun') {
+          throwBtn.innerHTML = '🔫💩<br/>똥총(3)';
+          awakenBtn.style.display = state.stage >= 4 ? 'block' : 'none';
+          awakenBtn.textContent = '⚡ 똥총 각성';
+        } else if (w === 'dagger') {
+          throwBtn.innerHTML = '🗡️💨<br/>똥단검';
+          awakenBtn.style.display = state.stage >= 4 ? 'block' : 'none';
+          awakenBtn.textContent = '💨 검기 (10발)';
+        } else if (w === 'twin') {
+          throwBtn.innerHTML = '🔫🔫<br/>쌍똥총(4)';
+          awakenBtn.style.display = state.stage >= 4 ? 'block' : 'none';
+          awakenBtn.textContent = '⚡ 똥총 각성';
+        } else if (w === 'bazooka') {
+          throwBtn.innerHTML = '🚀💩<br/>똥바주카';
+          awakenBtn.style.display = 'block';
+          awakenBtn.textContent = '⚡ 똥총 각성';
+        }
+      }
+
+      function getHakoMultiplier(baseVal, mode = 'reduce') {
+        if (state.hakoCount <= 0) return baseVal;
+        const factor = Math.max(0.55, 1 - state.hakoCount * 0.15);
+        return mode === 'reduce' ? Math.max(1, Math.round(baseVal * factor)) : baseVal;
+      }
+
+      function triggerStageResetWithHako() {
+        state.hakoCount++;
+        showToast(`목숨 소진! 하꼬 규칙 적용 (난이도 완화 Lv.${state.hakoCount}) — 스테이지 처음부터!`, 2600);
+        setTimeout(() => {
+          enterStage(state.stage, { keepProgress: false });
+        }, 700);
+      }
+
+      function handlePlayerDeathInBoss() {
+        const p = state.player;
+        p.lives--;
+        if (p.lives <= 0) {
+          p.lives = 0;
+          updateHUD();
+          triggerStageResetWithHako();
+          return;
+        }
+        // 목숨 1 감소 시 양측 HP 풀충전
+        p.hp = p.maxHp;
+        if (state.boss) {
+          state.boss.hp = state.boss.maxHp;
+        }
+        updateHUD();
+
+        openChoiceModal(
+          `💀 <strong>사망!</strong><br/>남은 목숨: <strong>❤️ x${p.lives}</strong> (양측 HP 풀충전)`,
+          [
+            {
+              label: '재도전',
+              action: () => {
+                p.hp = p.maxHp;
+                if (state.boss) state.boss.hp = state.boss.maxHp;
+                updateHUD();
+              }
+            },
+            {
+              label: '저장하고 나가기',
+              action: () => {
+                saveData.savedStage = {
+                  stage: state.stage,
+                  maxHp: p.maxHp,
+                  weapon: p.weapon
+                };
+                persistSave();
+                showToast('보스전 직전 상태로 저장되었습니다!');
+                showScreen('thumb');
+              }
+            }
+          ]
+        );
+      }
+
+      function damagePlayer(rawDmg) {
+        const p = state.player;
+        if (p.z > 14) return; // 점프 중 일부 지상 공격 회피
+        const dmg = state.boss ? getHakoMultiplier(rawDmg, 'reduce') : rawDmg;
+        p.hp = Math.max(0, p.hp - dmg);
+        spawnParticles(p.x, p.y - p.z, '#ff4d4d', 8);
+        updateHUD();
+        if (p.hp <= 0) {
+          if (state.boss || state.s6.rushActive) {
+            handlePlayerDeathInBoss();
+          } else {
+            p.lives--;
+            if (p.lives <= 0) {
+              triggerStageResetWithHako();
+            } else {
+              p.hp = p.maxHp;
+              updateHUD();
+            }
+          }
+        }
+      }
+
+      const bossBriefings = {
+        s1: {
+          desc: '주인공 똥을 싸고 물을 내린 장본인. 집 안에서 똥을 20회 투척하면 분노를 참지 못하고 직접 맞서 싸우는 첫 번째 인간 보스입니다.',
+          quote: '"아니 이 녀석이 어디서 감히 집안을 똥범벅으로 만들어?! 오늘 제대로 혼내주마!"',
+          skills: [
+            '• <b>발차기 (10)</b>: 앞쪽으로 날리는 기습 발차기 공격',
+            '• <b>주먹질 (5)</b>: 빠르게 날아오는 직선 펀치 공격',
+            '• <b>안구테러 댄스 (15)</b>: 부채꼴 3갈래로 쏘는 충격 댄스 탄막 (점프로 회피 가능!)'
+          ]
+        },
+        s2: {
+          desc: '남외중학교 3대 미션을 마치고 강당에 들어서면 등장하는 학생 대표 보스. 권위와 기세로 압박해 옵니다.',
+          quote: '"감히 남외중 교실과 복도, 급식실까지 더럽히다니! 전교회장으로서 용서할 수 없다!"',
+          skills: [
+            '• <b>선거표 암살 (15)</b>: 3갈래로 퍼지는 선거표 탄막 공격',
+            '• <b>안경 빔 (20)</b>: 안경에서 뿜어져 나오는 빠른 직선 레이저',
+            '• <b>왓츠인마이 필통 (40)</b>: 묵직한 학용품 폭탄을 날리는 고위력 기술'
+          ]
+        },
+        s3: {
+          desc: '기차 화장실 결전에서 맞닥뜨리는 동네 치안 대장. 등장과 동시에 똥총을 압수하며 체포를 시도합니다.',
+          quote: '"나는 남외동 방범대의 대장이야! 체포한다! 그 똥총은 내가 압수한다!"',
+          skills: [
+            '• <b>유혹하기 (12)</b>: 잠시 플레이어를 따라오는 유도 탄막',
+            '• <b>똥총쏘기</b>: 뺏은 똥총으로 3연발 사격 (화면의 <b>[똥총 뺏기!]</b> 버튼으로 역탈취 가능!)',
+            '• <b>방범대 급습 (20 / HP 100 이하 시 40)</b>: 빈사 상태일수록 더 강해지는 급습 공격',
+            '• <b>호루라기 탄막 (10)</b>: 넓은 각도로 흩어지는 경보 탄막'
+          ]
+        },
+        s4: {
+          desc: '롯데월드 롤러코스터의 선두 차량. 빠른 속도와 회전 기믹으로 플레이어를 농락하며 1/5 확률로 공격을 회피합니다.',
+          quote: '"여긴 인간만 이용할 수 있어, 돈도 안내고 뭐하는 거야? 썩 꺼져!"',
+          skills: [
+            '• <b>롤코 돌진탄 (30)</b>: 레일 위를 질주하듯 꽂히는 고속 돌진탄',
+            '• <b>회전 회오리 (40)</b>: 중앙 탄이 추적하는 거대 회오리 탄막',
+            '• <b>환호성 소음공해 (35)</b>: 놀이공원 함성이 뭉친 3갈래 음파 탄막'
+          ]
+        },
+        s5: {
+          desc: '공항 보안검색대를 지키는 철벽 수문장. 480회 투척 후 검색대에 다가가면 정면 승부가 시작됩니다.',
+          quote: '"반입 금지 물품이 가득하군! 보안검색대에서 한 치의 오차도 허용하지 않는다!"',
+          skills: [
+            '• <b>검색대 소음테러 (22)</b>: 경고음과 함께 날아오는 3갈래 경보 탄막 (3차 하향)',
+            '• <b>마약탐지견 돌격 (55)</b>: 플레이어를 추적해 꽂히는 돌격기 (3차 대폭 하향)',
+            '• <b>압수 가방 투척 (30)</b>: 시간차를 두고 연달아 날아오는 수하물 탄막 (3차 하향)'
+          ]
+        },
+        s6_guards: {
+          desc: '세계 정상회담 현장을 호위하는 정예 경호원 5인방. 지구를 지배하려는 똥의 앞길을 막아섭니다.',
+          quote: '"각하를 보호하라! 이 이상한 똥 덩어리가 회담장을 망치게 둘 수 없다!"',
+          skills: [
+            '• <b>경호원 5인 일제 사격 (62)</b>: 5방향 부채꼴로 쏟아지는 일제 탄막 공격 (소폭 하향)'
+          ]
+        },
+        final_toilet: {
+          desc: '정상이 최후의 수단으로 꺼낸 인류최종병기 변기. 체력이 150 미만으로 떨어지면 32초 80회 변기 러시가 발동합니다.',
+          quote: '"크윽.. 이렇게 쓰러질 순 없지.. 가라, 인류최종병기.. \'최종변기\'!!!"',
+          skills: [
+            '• <b>최종변기 회오리 물내리기 (48)</b>: 3방향 유도 수류 회오리 탄막 (대폭 하향)',
+            '• <b>변기 압력 폭탄 (56)</b>: 3방향으로 날아오는 압력 탄막 (대폭 하향)',
+            '• <b>소용돌이 탄막 (44)</b>: HP 35% 이하 패턴 (대폭 하향)',
+            '• <b>막판 스퍼트 변기 러시 (HP 150 미만)</b>: 32초 내 최종투척 80회 달성 시 격파!'
+          ]
+        }
+      };
+
+      function showBossBriefing(bossObj, onConfirm) {
+        const info = bossBriefings[bossObj.type] || {
+          desc: '강력한 보스가 나타났습니다!',
+          quote: '"덤벼라!"',
+          skills: ['• <b>패턴 공격</b>: 탄막과 돌진 공격을 조심하세요.']
+        };
+        const modal = document.getElementById('boss-intro-modal');
+        document.getElementById('boss-intro-name').textContent = bossObj.name;
+        document.getElementById('boss-intro-desc').innerHTML = info.desc;
+        document.getElementById('boss-intro-quote').textContent = info.quote;
+        document.getElementById('boss-intro-skills').innerHTML = info.skills.join('<br/>');
+
+        const startBtn = document.getElementById('boss-intro-start-btn');
+        const freshBtn = startBtn.cloneNode(true);
+        startBtn.parentNode.replaceChild(freshBtn, startBtn);
+        freshBtn.addEventListener('click', () => {
+          try { playSound('click'); } catch (e) {}
+          modal.style.display = 'none';
+          if (typeof onConfirm === 'function') onConfirm();
+        });
+        modal.style.display = 'flex';
+      }
+
+      // 보스 진입 연출
+      function startBossFight(bossObj) {
+        playSound('boss');
+        state.boss = bossObj;
+        document.getElementById('boss-panel').style.display = 'block';
+        updateHUD();
+        showBossBriefing(bossObj, () => {
+          startBossBGM();
+          showToast(`🎵 [비장한 음악] ${bossObj.name} 전투 개시!`, 2000);
+        });
+      }
+
+      function startStage1Boss() {
+        startBossFight({
+          name: '스테이지 1 보스 : 나를 싼 인간',
+          hp: 420,
+          maxHp: 420,
+          x: canvas.width / 2,
+          y: 230,
+          r: 28,
+          attackTimer: 1.5,
+          patternIdx: 0,
+          type: 's1'
+        });
+      }
+
+      function startStage2Boss() {
+        state.s2.room = '강당';
+        startBossFight({
+          name: '스테이지 2 보스 : 남외중 전교회장',
+          hp: 1080,
+          maxHp: 1080,
+          x: canvas.width / 2,
+          y: 230,
+          r: 28,
+          attackTimer: 1.15,
+          patternIdx: 0,
+          type: 's2'
+        });
+      }
+
+      function startStage3Boss() {
+        state.s3.inTrainToilet = true;
+        state.player.weapon = 'poop';
+        updateWeaponButtons();
+        showToast('"나는 남외동 방범대의 대장이야! 체포한다!" 똥총을 뺏겼습니다!', 2600);
+        startBossFight({
+          name: '스테이지 3 보스 : 남외동 방범대 대장',
+          hp: 1000,
+          maxHp: 1000,
+          x: canvas.width / 2,
+          y: 220,
+          r: 28,
+          attackTimer: 1.5,
+          patternIdx: 0,
+          type: 's3'
+        });
+      }
+
+      function startStage4Boss() {
+        showToast('"여긴 인간만 이용할 수 있어, 돈도 안내고 뭐하는 거야? 썩 꺼져!"', 2600);
+        startBossFight({
+          name: '스테이지 4 보스 : 롤러코스터 앞칸',
+          hp: 2100,
+          maxHp: 2100,
+          x: canvas.width / 2,
+          y: 225,
+          r: 34,
+          attackTimer: 1.4,
+          patternIdx: 0,
+          type: 's4',
+          dashReturn: false
+        });
+      }
+
+      function startStage5Boss() {
+        startBossFight({
+          name: '스테이지 5 보스 : 검색대 보안관',
+          hp: 1450,
+          maxHp: 1450,
+          x: canvas.width / 2,
+          y: 225,
+          r: 30,
+          attackTimer: 1.85,
+          patternIdx: 0,
+          type: 's5'
+        });
+      }
+
+      function startStage6GuardsBoss() {
+        state.s6.subPhase = 'guards';
+        startBossFight({
+          name: '스테이지 6 보스 : 경호원 5명',
+          hp: 4550,
+          maxHp: 4550,
+          x: canvas.width / 2,
+          y: 220,
+          r: 34,
+          attackTimer: 1.5,
+          patternIdx: 0,
+          type: 's6_guards'
+        });
+      }
+
+      function startFinalToiletBoss() {
+        state.s6.subPhase = 'final_toilet';
+        startBossFight({
+          name: 'FINAL BOSS : 최종변기',
+          hp: 3600,
+          maxHp: 3600,
+          x: canvas.width / 2,
+          y: 215,
+          r: 46,
+          attackTimer: 1.15,
+          patternIdx: 0,
+          type: 'final_toilet',
+          rushTriggered: false
+        });
+      }
+
+      function handleBossDefeated() {
+        const b = state.boss;
+        const p = state.player;
+        spawnParticles(b.x, b.y, '#8b4513', 28);
+        playSound('giant');
+        stopBossBGM();
+        state.boss = null;
+        document.getElementById('boss-panel').style.display = 'none';
+        document.getElementById('steal-btn').style.display = 'none';
+
+        if (b.type === 's1') {
+          p.maxHp = 200;
+          p.hp = 200;
+          p.weapon = 'poopgun';
+          updateWeaponButtons();
+          openChoiceModal(
+            '🎉 <strong>승리! 축하합니다!</strong><br/>보스가 똥범벅이 되어 쓰러졌어요!<br/>전리품: HP 200 풀치유 + <strong>똥총(3연발)</strong> 획득!',
+            [{ label: '집 밖으로 나가기 (ST.2)', action: () => enterStage(2) }]
+          );
+        } else if (b.type === 's2') {
+          p.maxHp = 250;
+          p.hp = 250;
+          openChoiceModal(
+            '🎉 <strong>전교회장 격파! 축하합니다!</strong><br/>전리품: HP 250 풀치유 + <strong>기차표</strong> 획득!<br/>"내가 이 좁은 동네에서 난동 부려봤자 소용없어. 더 넓은 세상을 더럽혀야 해."',
+            [{ label: '기차표 읽고 기차역으로! (ST.3)', action: () => enterStage(3) }]
+          );
+        } else if (b.type === 's3') {
+          p.maxHp = 300;
+          p.hp = 300;
+          p.weapon = 'poopgun';
+          p.awakenCooldown = 0;
+          updateWeaponButtons();
+          openChoiceModal(
+            '🎉 <strong>방범대 대장 격파! 축하합니다!</strong><br/>전리품: HP 300 풀치유 + <strong>똥총 각성</strong>(10연발, 쿨타임 1분) 획득!',
+            [{ label: '서울로 출발! (ST.4)', action: () => enterStage(4) }]
+          );
+        } else if (b.type === 's4') {
+          p.maxHp = 400;
+          p.hp = 400;
+          p.weapon = 'twin';
+          p.awakenCooldown = 0;
+          updateWeaponButtons();
+          openChoiceModal(
+            '🎉 <strong>롤러코스터 앞칸 격파! 축하합니다!</strong><br/>전리품: HP 400 풀치유 + <strong>쌍똥총(4연발)</strong> 업그레이드!<br/>(똥단검 방구 기운 흡수 콘셉트 적용)',
+            [{ label: '공항으로 향하기 (ST.5)', action: () => enterStage(5) }]
+          );
+        } else if (b.type === 's5') {
+          p.maxHp = 500;
+          p.hp = 500;
+          p.weapon = 'bazooka';
+          p.awakenCooldown = 0;
+          updateWeaponButtons();
+          openChoiceModal(
+            '🎉 <strong>검색대 보안관 격파! 축하합니다!</strong><br/>전리품: HP 500 풀치유 + <strong>똥 바주카포</strong>(초강력 260 데미지·고속 탄환) 업그레이드!',
+            [{ label: '정상회담으로! (FINAL ST.6)', action: () => enterStage(6) }]
+          );
+        } else if (b.type === 's6_guards') {
+          openChoiceModal(
+            '🎉 <strong>경호원 5명 제압!</strong><br/>HP가 치유되었습니다. 이제 최후의 결전만이 남았습니다!',
+            [{ label: '계속하기', action: () => startFinalToiletBoss() }]
+          );
+        } else if (b.type === 'final_toilet') {
+          state.s6.subPhase = 'giant_ready';
+          showToast('최종변기 폭발 직전! [자이언트 풉] 버튼을 누르세요!', 4000);
+          document.getElementById('giant-poop-btn').style.display = 'block';
+        }
+        updateHUD();
+      }
+
+      // 투척 및 무기 발사
+      function performThrow(isAwaken = false) {
+        const p = state.player;
+        const st = state.stage;
+
+        // 스테이지 2 도로 외길에서는 투척 불가
+        if (st === 2 && state.s2.phase === 'road') {
+          showToast('도로 외길에서는 투척할 수 없습니다!', 1100);
+          return;
+        }
+
+        // 스테이지 3 여성 유혹 중 투척 시 생각
+        if (st === 3 && state.s3.woman.active && !state.s3.inTrainToilet) {
+          showToast('"굳이 따라가야 할까? 역시 똥을 던져야 하나?"', 1600);
+        }
+
+        playSound('poop');
+
+        let shots = 1;
+        let countAdd = 1;
+        let kind = 'poop';
+
+        if (isAwaken) {
+          shots = 10;
+          countAdd = 10;
+          kind = p.weapon === 'dagger' ? 'dagger_beam' : 'awaken_poop';
+          p.awakenCooldown = p.weapon === 'bazooka' ? 30 : 60; // 바주카는 30초, 그 외 1분
+        } else if (p.weapon === 'poop') {
+          shots = 1;
+          countAdd = 1;
+          kind = 'poop';
+        } else if (p.weapon === 'poopgun') {
+          shots = 3;
+          countAdd = 3;
+          kind = 'poopgun';
+        } else if (p.weapon === 'dagger') {
+          shots = 3;
+          countAdd = 3;
+          kind = 'dagger_beam';
+        } else if (p.weapon === 'twin') {
+          shots = 4;
+          countAdd = 4;
+          kind = 'twin_poop';
+        } else if (p.weapon === 'bazooka') {
+          shots = 1;
+          countAdd = 1;
+          kind = 'bazooka';
+        }
+
+        state.throwCount += countAdd;
+
+        // 일반 맵 투척 카운트 처리
+        if (!state.boss) {
+          if (st === 1) {
+            if (state.throwCount >= 20) {
+              startStage1Boss();
+            }
+          } else if (st === 2 && state.s2.phase === 'school') {
+            handleStage2MissionHits(countAdd);
+          } else if (st === 3 && !state.s3.inTrainToilet) {
+            // 기차역 승객/대상 명중 피드백
+            const proj = state.projectiles[state.projectiles.length - 1];
+            if (proj && state.s3.passengers) {
+              state.s3.passengers.forEach(psg => {
+                if (Math.hypot(psg.x - proj.x, psg.y - proj.y) < 42) {
+                  psg.hit += countAdd;
+                  spawnParticles(psg.x, psg.y, '#8d4919', 5);
+                }
+              });
+            }
+            if (!state.s3.womanSpawned && state.throwCount >= 330) {
+              state.s3.womanSpawned = true;
+              state.s3.woman.active = true;
+              state.s3.woman.followConfirmed = false;
+              state.s3.woman.x = Math.min(canvas.width - 75, Math.max(85, state.player.x + 75));
+              state.s3.woman.y = Math.min(canvas.height - 230, Math.max(210, state.player.y - 65));
+              state.s3.woman.awayTimer = 0;
+              openChoiceModal(
+                '💃 330회 투척 달성! 한 미모의 여성이 다가와 속삭입니다:<br/>"혹시 서울에 가세요? 저랑 같이 가실래요?"',
+                [
+                  {
+                    label: '💖 반해서 따라간다!',
+                    action: () => {
+                      state.s3.woman.followConfirmed = true;
+                      showToast('여성을 따라가세요! (1분 이상 멀어지면 떠납니다)', 2200);
+                    }
+                  },
+                  {
+                    label: '🙅 무시하고 혼자 기차를 탄다',
+                    action: () => {
+                      state.s3.woman.active = false;
+                      goToSunshineKindergartenEnding();
+                    }
+                  }
+                ]
+              );
+            }
+          } else if (st === 5 && state.s5.arrived && !state.s5.checkpointReady) {
+            if (state.throwCount >= 480) {
+              state.s5.checkpointReady = true;
+              updateHUD();
+              showToast('480회 달성! [검색대로 가기] 버튼이 나타났습니다!', 2600);
+            }
+          }
+        }
+
+        // 투사체 생성 (보스전에서는 조이스틱 방향과 완전히 같지 않고 주로 앞쪽/보스 쪽으로 유도)
+        let baseAng = p.facingAngle;
+        if (state.boss) {
+          const toBoss = Math.atan2(state.boss.y - (p.y - p.z), state.boss.x - p.x);
+          const forwardAng = -Math.PI / 2;
+          // 75% 보스 방향 + 25% 앞쪽 방향 블렌딩
+          const sinAvg = Math.sin(toBoss) * 0.75 + Math.sin(forwardAng) * 0.25;
+          const cosAvg = Math.cos(toBoss) * 0.75 + Math.cos(forwardAng) * 0.25;
+          baseAng = Math.atan2(sinAvg, cosAvg);
+        }
+        for (let i = 0; i < shots; i++) {
+          const spread = (i - (shots - 1) / 2) * 0.14;
+          const ang = baseAng + spread;
+          const speed = kind === 'bazooka' ? 460 : 365;
+          state.projectiles.push({
+            x: p.x,
+            y: p.y - p.z,
+            vx: Math.cos(ang) * speed,
+            vy: Math.sin(ang) * speed,
+            kind,
+            life: 0.9,
+            isAwaken
+          });
+        }
+
+        // 바닥 똥 자국 남기기
+        state.poopDecals.push({
+          x: p.x + Math.cos(p.facingAngle) * 36,
+          y: p.y + Math.sin(p.facingAngle) * 36,
+          r: kind === 'bazooka' ? 20 : 10,
+          alpha: 0.85
+        });
+        if (state.poopDecals.length > 45) state.poopDecals.shift();
+
+        updateHUD();
+      }
+
+      function handleStage2MissionHits(hits) {
+        const s2 = state.s2;
+        const m = s2.missionsDone;
+        if (s2.floor === 2 || s2.room === '3학년 교실' || s2.room === '3학년 3반') {
+          if (!m[0]) {
+            const unhit = s2.class3_3Students.filter(st => !st.hit);
+            let newlyHit = 0;
+            for (let k = 0; k < hits && unhit.length > 0; k++) {
+              // 투사체 위치와 가장 가까운 미명중 학생 우선, 없으면 다음 미명중 학생 명중
+              const lastProj = state.projectiles[state.projectiles.length - 1];
+              let pickIdx = 0;
+              if (lastProj) {
+                let bestDist = Infinity;
+                unhit.forEach((cand, idx) => {
+                  const d = Math.hypot(cand.x - lastProj.x, cand.y - lastProj.y);
+                  if (d < bestDist) {
+                    bestDist = d;
+                    pickIdx = idx;
+                  }
+                });
+              }
+              const targetSt = unhit.splice(pickIdx, 1)[0];
+              targetSt.hit = true;
+              s2.studentsHit.add(targetSt.id);
+              newlyHit++;
+            }
+            if (newlyHit > 0) {
+              showToast(`🎯 3-3반 신규 명중! (${s2.studentsHit.size}/26명 · 중복 명중 제외)`, 900);
+            }
+            if (s2.studentsHit.size >= 26) {
+              m[0] = true;
+              showToast('✔ 미션 완료: 2층 3학년 교실 26명 전원 명중!', 1800);
+            }
+          }
+        } else if (s2.floor === 3 || s2.room === '1학년 교실 복도' || s2.room === '1학년 복도') {
+          if (!m[1]) {
+            s2.hall1Hits = Math.min(45, s2.hall1Hits + hits);
+            if (s2.hall1Hits >= 45) {
+              m[1] = true;
+              showToast('✔ 미션 완료: 3층 1학년 교실 복도 45회 달성!', 1800);
+            }
+          }
+        } else if (s2.floor === 1 || s2.room === '급식실') {
+          if (!m[2]) {
+            s2.cafeteriaHits = Math.min(90, s2.cafeteriaHits + hits);
+            if (s2.cafeteriaHits >= 90) {
+              m[2] = true;
+              showToast('✔ 미션 완료: 1층 급식실 90회 달성!', 1800);
+            }
+          }
+        } else {
+          showToast('미션 해당 장소가 아닙니다! 카운트 안 됨', 1000);
+        }
+
+        if (m[0] && m[1] && m[2]) {
+          if (s2.floor === 5 && s2.room === '강당') {
+            showToast('3개 미션 완료! 5층 강당에서 전교회장과 보스전 돌입!', 2200);
+            startStage2Boss();
+          } else {
+            s2.floor = 5;
+            s2.room = '강당';
+            s2.floorCooldown = 0.8;
+            state.player.x = canvas.width / 2;
+            state.player.y = canvas.height * 0.56;
+            showToast('✨ 3개 미션 완료! 자동으로 5층 [강당]으로 이동해 보스전 돌입!', 2400);
+            startStage2Boss();
+          }
+        }
+      }
+
+      // 공존 엔딩 (햇살 유치원 아이들의 환영 & 감동 공존)
+      let coexistStep = 0;
+      function goToSunshineKindergartenEnding() {
+        coexistStep = 0;
+        showToast('기차표를 내고 탑승! 서울역 앞 햇살 유치원에 도착했습니다...', 2200);
+        setTimeout(() => {
+          openCoexistWelcomeModal();
+        }, 1100);
+      }
+
+      function openCoexistWelcomeModal() {
+        const steps = [
+          {
+            title: '🌞 <strong>햇살유치원 정문</strong>',
+            msg: '문을 열자 유치원 아이들이 우르르 달려나와 환하게 웃으며 반겨줍니다!<br/><em>"우와!! 귀여운 똥 친구가 왔다! 안녕~!"</em>',
+            btn: '아이들의 환호 듣기 ▶'
+          },
+          {
+            title: '💛 <strong>따뜻한 포옹과 감동</strong>',
+            msg: '아이들이 손을 흔들며 <em>"같이 놀자! 넌 하나도 안 더러워, 우리 친구 하자!"</em>라고 외칩니다.<br/>상처받았던 마음이 스르르 녹아내리며 눈시울이 붉어집니다...',
+            btn: '함께 웃으며 공존하기 ▶'
+          }
+        ];
+
+        if (coexistStep < steps.length) {
+          const cur = steps[coexistStep];
+          coexistStep++;
+          openChoiceModal(cur.title + '<br/><br/>' + cur.msg, [
+            {
+              label: cur.btn,
+              action: () => openCoexistWelcomeModal()
+            }
+          ]);
+        } else {
+          saveData.endings.coexist = true;
+          persistSave();
+          openEndingScreen('coexist');
+        }
+      }
+
+      // 변기 엔딩
+      function goToToiletEnding() {
+        saveData.endings.toilet = true;
+        persistSave();
+        openEndingScreen('toilet');
+      }
+
+      // 지구멸망 엔딩
+      function goToDoomEnding() {
+        playSound('giant');
+        saveData.endings.doom = true;
+        persistSave();
+        openEndingScreen('doom');
+      }
+
+      function openEndingScreen(type) {
+        const bigEl = document.getElementById('ending-big-title');
+        const subEl = document.getElementById('ending-sub-desc');
+        const eCanvas = document.getElementById('ending-canvas');
+        const eCtx = eCanvas.getContext('2d');
+        eCtx.clearRect(0, 0, eCanvas.width, eCanvas.height);
+
+        if (type === 'coexist') {
+          bigEl.textContent = '🌞 햇살유치원 · 함께해요♡';
+          subEl.textContent = '햇살유치원 아이들이 환하게 반겨준 순간 감동했어! 우리 서로 아끼며 함께 공존하자♡';
+          eCtx.fillStyle = '#fff6d6';
+          eCtx.fillRect(0, 0, eCanvas.width, eCanvas.height);
+
+          // 따뜻한 햇살과 무지개 아치
+          eCtx.fillStyle = '#ffb300';
+          eCtx.beginPath();
+          eCtx.arc(46, 36, 22, 0, Math.PI * 2);
+          eCtx.fill();
+
+          eCtx.strokeStyle = 'rgba(255, 138, 128, 0.55)';
+          eCtx.lineWidth = 4;
+          eCtx.beginPath();
+          eCtx.arc(190, 145, 115, Math.PI, 0);
+          eCtx.stroke();
+
+          // 반기는 햇살유치원 아이들 캐릭터들
+          const kids = [
+            { x: 78, y: 112, shirt: '#ff8a80', hair: '#3e2723' },
+            { x: 126, y: 116, shirt: '#81d4fa', hair: '#212121' },
+            { x: 254, y: 116, shirt: '#a5d6a7', hair: '#4e342e' },
+            { x: 302, y: 112, shirt: '#ffe082', hair: '#1b1b1b' }
+          ];
+          kids.forEach(k => {
+            eCtx.fillStyle = k.shirt;
+            drawRoundedRect(eCtx, k.x - 11, k.y + 4, 22, 20, 6);
+            eCtx.fill();
+            eCtx.fillStyle = '#ffe0b2';
+            eCtx.beginPath();
+            eCtx.arc(k.x, k.y - 7, 10, 0, Math.PI * 2);
+            eCtx.fill();
+            eCtx.fillStyle = k.hair;
+            eCtx.beginPath();
+            eCtx.arc(k.x, k.y - 10, 10, Math.PI, Math.PI * 2);
+            eCtx.fill();
+            // 웃는 눈 & 팔 흔들기
+            eCtx.strokeStyle = '#3e2723';
+            eCtx.lineWidth = 2;
+            eCtx.beginPath();
+            eCtx.arc(k.x - 3.5, k.y - 7, 2.2, Math.PI, 0);
+            eCtx.arc(k.x + 3.5, k.y - 7, 2.2, Math.PI, 0);
+            eCtx.stroke();
+            eCtx.beginPath();
+            eCtx.moveTo(k.x - 11, k.y + 8);
+            eCtx.lineTo(k.x - 20, k.y - 2);
+            eCtx.moveTo(k.x + 11, k.y + 8);
+            eCtx.lineTo(k.x + 20, k.y - 2);
+            eCtx.stroke();
+          });
+
+          // 중앙에서 감동해 웃는 주인공 똥 + 하트
+          drawPoopCharacter(eCtx, 190, 98, 22, false, false);
+          eCtx.fillStyle = '#ff4081';
+          eCtx.font = 'bold 15px sans-serif';
+          eCtx.textAlign = 'center';
+          eCtx.fillText('💖 "반가워! 같이 놀자!" 💖', 190, 48);
+        } else if (type === 'toilet') {
+          bigEl.textContent = '변기엔딩';
+          subEl.textContent = '내가 이렇게 노력해봤자 다들 저렇게 즐겁군..';
+          eCtx.fillStyle = '#241a14';
+          eCtx.fillRect(0, 0, eCanvas.width, eCanvas.height);
+          eCtx.fillStyle = '#eef5fb';
+          drawRoundedRect(eCtx, 145, 45, 90, 82, 16);
+          eCtx.fill();
+          drawPoopCharacter(eCtx, 190, 58, 18, false, false);
+        } else {
+          bigEl.textContent = '지구 멸망!';
+          subEl.textContent = '분노에 눈먼 똥은 결국 지구를 담가버렸다';
+          eCtx.fillStyle = '#140903';
+          eCtx.fillRect(0, 0, eCanvas.width, eCanvas.height);
+          eCtx.fillStyle = '#6b3410';
+          eCtx.beginPath();
+          eCtx.arc(190, 86, 56, 0, Math.PI * 2);
+          eCtx.fill();
+          drawPoopCharacter(eCtx, 190, 86, 26, true, false);
+        }
+
+        showScreen('ending');
+      }
+
+      document.getElementById('new-game-btn').addEventListener('click', () => {
+        try { playSound('click'); } catch (e) {}
+        showScreen('thumb');
+      });
+
+      document.getElementById('hud-thumb-btn').addEventListener('click', () => {
+        try { playSound('click'); } catch (e) {}
+        showScreen('thumb');
+      });
+
+      // 상호작용 버튼 (스테이지 2 횡단보도/층이동, 스테이지 4 호텔/관람차/롤코/변기, 스테이지 5 검색대)
+      document.getElementById('hud-action-btn').addEventListener('click', () => {
+        try { playSound('click'); } catch (e) {}
+        const st = state.stage;
+        if (st === 2 && state.s2.phase === 'road') {
+          if (!state.s2.isGreenLight) {
+            playSound('boss');
+            showToast('🚗💨 빨간불 무단횡단 사고! 무단횡단은 나빠요~', 2200);
+            state.player.lives--;
+            if (state.player.lives <= 0) {
+              triggerStageResetWithHako();
+            } else {
+              updateHUD();
+            }
+          } else {
+            state.s2.cars = [];
+            state.s2.phase = 'school';
+            state.s2.floor = 1;
+            state.s2.room = '1학년 복도';
+            state.player.x = canvas.width / 2;
+            state.player.y = canvas.height * 0.56;
+            showToast('🏫 남외중학교 입장! 팻말을 보고 미션 장소를 찾아가세요.', 2200);
+            updateHUD();
+          }
+        } else if (st === 2 && state.s2.phase === 'school') {
+          const rooms = ['1학년 복도', '3학년 3반', '급식실', '강당'];
+          const idx = (rooms.indexOf(state.s2.room) + 1) % rooms.length;
+          state.s2.room = rooms[idx];
+          showToast(`📍 이동: [${state.s2.room}]`, 1200);
+          if (state.s2.room === '강당' && state.s2.missionsDone.every(Boolean)) {
+            startStage2Boss();
+          }
+          updateHUD();
+        } else if (st === 4) {
+          if (state.s4.toiletEndingMode) {
+            showToast('변기 속으로 들어갑니다...', 1300);
+            setTimeout(goToToiletEnding, 900);
+            return;
+          }
+          if (!state.s4.inMall) {
+            enterStage4Hotel();
+          } else if (state.s4.q1Asked && !state.s4.q2Asked) {
+            openChoiceModal(
+              '🎡 관람차 입구에 이상한 물건이 있다!<br/>어떻게 할까요?',
+              [
+                {
+                  label: '줍기 (또다른 똥총 획득)',
+                  action: () => {
+                    state.s4.q2Asked = true;
+                    state.player.weapon = 'poopgun';
+                    state.player.awakenCooldown = 0;
+                    updateWeaponButtons();
+                    showToast('야호! 똥총과 똥총 각성 스킬 부활! 롤러코스터로 가세요!', 2200);
+                    state.s4.targetObj = { x: 350, y: 210, label: '🎢 롤러코스터', kind: 'coaster' };
+                  }
+                },
+                {
+                  label: '다른 걸 줍기 (똥단검 획득)',
+                  action: () => {
+                    state.s4.q2Asked = true;
+                    state.player.weapon = 'dagger';
+                    state.player.awakenCooldown = 0;
+                    updateWeaponButtons();
+                    showToast('옆에 떨어진 다른 걸 줍자! 똥단검 획득! 롤러코스터로 가세요!', 2200);
+                    state.s4.targetObj = { x: 350, y: 210, label: '🎢 롤러코스터', kind: 'coaster' };
+                  }
+                }
+              ]
+            );
+          } else if (state.s4.q2Asked && !state.s4.q3Asked && !state.boss) {
+            openChoiceModal(
+              '🎢 롤러코스터 도착!<br/><strong>내 목소리 들려?</strong>',
+              [
+                {
+                  label: '예',
+                  action: () => {
+                    state.s4.q3Asked = true;
+                    showToast('들리는구나.', 1200);
+                    setTimeout(startStage4Boss, 900);
+                  }
+                },
+                {
+                  label: '아니오',
+                  action: () => {
+                    state.s4.q3Asked = true;
+                    showToast('들리는구나.', 1200);
+                    setTimeout(startStage4Boss, 900);
+                  }
+                }
+              ]
+            );
+          }
+        } else if (st === 5 && !state.boss && state.s5.checkpointReady && state.throwCount >= 480) {
+          state.s5.arrived = true;
+          state.player.x = canvas.width / 2;
+          state.player.y = 285;
+          updateHUD();
+          showToast('보안검색대에 도착했습니다!', 1300);
+          startStage5Boss();
+        }
+      });
+
+      function enterStage4Hotel() {
+        if (state.s4.inMall) return;
+        state.s4.inMall = true;
+        state.spinIntroTimer = 1.4;
+        state.player.x = canvas.width / 2;
+        state.player.y = canvas.height * 0.56;
+        showToast('🏨 호텔 통과! 거대한 실내 놀이공원 롯데월드가 펼쳐집니다!', 2200);
+        openChoiceModal(
+          '💥 <strong>어? 내 똥총이 사라지고 있어!?</strong><br/>똥총이 과로사했습니다!<br/><strong>똥총을 찾으러 가겠습니까?</strong>',
+          [
+            {
+              label: '예 (관람차로 가기)',
+              action: () => {
+                state.s4.q1Asked = true;
+                state.s4.targetObj = { x: 240, y: 190, label: '🎡 관람차', kind: 'ferris' };
+                showToast('관람차 🎡 로 이동하거나 [조사/문열기]를 누르세요!', 1800);
+              }
+            },
+            {
+              label: '아니요',
+              action: () => {
+                openChoiceModal(
+                  '<strong>놀이공원을 둘러보시겠습니까?</strong>',
+                  [
+                    { label: '예', action: () => startMallTour() },
+                    { label: '예', action: () => startMallTour() }
+                  ]
+                );
+              }
+            }
+          ]
+        );
+      }
+
+      function startMallTour() {
+        state.s4.tourActive = true;
+        state.s4.tourProgress = 0;
+        showToast('실내 놀이공원 한 바퀴 둘러보는 중...', 2000);
+      }
+
+      // 조이스틱 & 점프 & 투척 입력
+      const joyBase = document.getElementById('joy-base');
+      const joyKnob = document.getElementById('joy-knob');
+      let joyActive = false;
+      let joyVec = { x: 0, y: 0 };
+
+      function updateJoystick(clientX, clientY) {
+        const rect = joyBase.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const maxR = 38;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        joyKnob.style.left = `${34 + dx}px`;
+        joyKnob.style.top = `${34 + dy}px`;
+        joyVec.x = dx / maxR;
+        joyVec.y = dy / maxR;
+      }
+
+      function resetJoystick() {
+        joyActive = false;
+        joyVec.x = 0;
+        joyVec.y = 0;
+        joyKnob.style.left = '34px';
+        joyKnob.style.top = '34px';
+      }
+
+      joyBase.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        joyActive = true;
+        joyBase.setPointerCapture(e.pointerId);
+        updateJoystick(e.clientX, e.clientY);
+      });
+      joyBase.addEventListener('pointermove', (e) => {
+        if (!joyActive) return;
+        updateJoystick(e.clientX, e.clientY);
+      });
+      joyBase.addEventListener('pointerup', resetJoystick);
+      joyBase.addEventListener('pointercancel', resetJoystick);
+
+      document.getElementById('jump-btn').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        const p = state.player;
+        if (p.z <= 0.1) {
+          p.vz = 360;
+          playSound('jump');
+        }
+      });
+
+      document.getElementById('throw-btn').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        performThrow(false);
+      });
+
+      document.getElementById('awaken-btn').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (state.player.awakenCooldown <= 0) {
+          performThrow(true);
+        }
+      });
+
+      // 스테이지 3 똥총 뺏기 버튼
+      document.getElementById('steal-btn').addEventListener('click', () => {
+        try { playSound('click'); } catch (e) {}
+        state.s3.stealBtnTimer = 0;
+        document.getElementById('steal-btn').style.display = 'none';
+        state.player.weapon = 'poopgun';
+        updateWeaponButtons();
+        showToast('🔥 똥총 되찾기 성공! 다시 3연발로 역전하세요!', 2200);
+      });
+
+      // 스테이지 6 변기 러시 최종투척
+      document.getElementById('final-throw-btn').addEventListener('click', (e) => {
+        e.preventDefault();
+        if (!state.s6.rushActive) return;
+        playSound('poop');
+        state.s6.finalThrows++;
+        updateRushUI();
+        if (state.s6.finalThrows >= 80) {
+          state.s6.rushActive = false;
+          document.getElementById('rush-box').style.display = 'none';
+          handleBossDefeated();
+        }
+      });
+      document.getElementById('final-throw-btn').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (!state.s6.rushActive) return;
+        playSound('poop');
+        state.s6.finalThrows++;
+        updateRushUI();
+        if (state.s6.finalThrows >= 80) {
+          state.s6.rushActive = false;
+          document.getElementById('rush-box').style.display = 'none';
+          handleBossDefeated();
+        }
+      });
+
+      function updateRushUI() {
+        const el = document.getElementById('rush-timer-text');
+        el.textContent = `남은 시간: ${Math.max(0, state.s6.rushTimer).toFixed(1)}초 | 최종투척: ${state.s6.finalThrows} / 80`;
+      }
+
+      document.getElementById('giant-poop-btn').addEventListener('click', () => {
+        document.getElementById('giant-poop-btn').style.display = 'none';
+        showToast('뿌지지지지ㅣ지지칙—!! 세상이 똥으로 덮입니다!', 1500);
+        setTimeout(goToDoomEnding, 1100);
+      });
+
+      function spawnParticles(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 40 + Math.random() * 140;
+          state.particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            r: 3 + Math.random() * 4,
+            color,
+            life: 0.45 + Math.random() * 0.25
+          });
+        }
+      }
+
+      function updateHUD() {
+        const p = state.player;
+        document.getElementById('hud-stage-title').textContent = stageNames[state.stage];
+        const hpPct = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100));
+        document.getElementById('player-hp-bar').style.width = `${hpPct}%`;
+        document.getElementById('player-hp-text').textContent = `HP ${Math.max(0, Math.ceil(p.hp))}/${p.maxHp}`;
+        document.getElementById('player-lives-text').textContent = `❤️ x${p.lives}`;
+
+        const progEl = document.getElementById('progress-sub-text');
+        const gaugeBar = document.getElementById('throw-gauge-bar');
+        let gaugeRatio = 0;
+        if (state.stage === 1) {
+          const cur = Math.min(20, state.throwCount);
+          progEl.textContent = `투척 게이지: ${cur}/20`;
+          gaugeRatio = cur / 20;
+        } else if (state.stage === 2) {
+          if (state.s2.phase === 'road') {
+            progEl.textContent = `횡단보도 (${state.s2.isGreenLight ? '🟢 초록불' : '🔴 빨간불'})`;
+            gaugeRatio = state.s2.isGreenLight ? 1 : 0.2;
+          } else {
+            const doneCount = state.s2.missionsDone.filter(Boolean).length;
+            progEl.textContent = `미션 게이지: ${doneCount}/3 (${state.s2.room})`;
+            gaugeRatio = doneCount / 3;
+          }
+        } else if (state.stage === 3) {
+          if (state.s3.inTrainToilet) {
+            progEl.textContent = '기차 화장실 결전';
+            gaugeRatio = 1;
+          } else {
+            const cur = Math.min(330, state.throwCount);
+            progEl.textContent = `투척 게이지: ${cur}/330`;
+            gaugeRatio = cur / 330;
+          }
+        } else if (state.stage === 4) {
+          progEl.textContent = state.s4.toiletEndingMode ? '화장실 변기로 이동!' : (state.s4.inMall ? '실내 롯데월드' : '서울 이동 중');
+          gaugeRatio = state.s4.q3Asked ? 1 : (state.s4.q2Asked ? 0.75 : (state.s4.q1Asked ? 0.5 : (state.s4.inMall ? 0.25 : 0.1)));
+        } else if (state.stage === 5) {
+          const cur = Math.min(480, state.throwCount);
+          progEl.textContent = `투척 게이지: ${cur}/480`;
+          gaugeRatio = cur / 480;
+        } else {
+          progEl.textContent = '최종 결전';
+          gaugeRatio = 1;
+        }
+        if (gaugeBar) {
+          gaugeBar.style.width = `${Math.max(0, Math.min(100, gaugeRatio * 100))}%`;
+        }
+
+        // 미션 박스 (스테이지 2 학교 내부)
+        const missionBox = document.getElementById('mission-box');
+        if (state.stage === 2 && state.s2.phase === 'school' && !state.boss) {
+          missionBox.style.display = 'block';
+          const m = state.s2.missionsDone;
+          const lines = [];
+          if (!m[0]) lines.push(`<div class="mission-line">① 3-3반 전원: ${state.s2.studentsHit.size}/26</div>`);
+          if (!m[1]) lines.push(`<div class="mission-line">② 1학년 복도: ${state.s2.hall1Hits}/45</div>`);
+          if (!m[2]) lines.push(`<div class="mission-line">③ 급식실: ${state.s2.cafeteriaHits}/90</div>`);
+          missionBox.innerHTML = lines.length ? lines.join('') : '<div class="mission-line">✔ 모든 미션 완료!</div>';
+        } else {
+          missionBox.style.display = 'none';
+        }
+
+        // 상호작용 버튼 노출 여부
+        const actBtn = document.getElementById('hud-action-btn');
+        let showAct = false;
+        if (state.stage === 2 && !state.boss) {
+          actBtn.textContent = state.s2.phase === 'road' ? '🚦 횡단보도' : '🚪 구역이동';
+          showAct = true;
+        } else if (state.stage === 4 && !state.boss && !state.s4.tourActive) {
+          actBtn.textContent = state.s4.toiletEndingMode ? '🚽 변기접근' : '✨ 조사/문열기';
+          showAct = true;
+        } else if (state.stage === 5 && !state.boss && state.s5.checkpointReady && state.throwCount >= 480) {
+          actBtn.textContent = '검색대로 가기';
+          showAct = true;
+        }
+        actBtn.style.display = showAct ? 'inline-block' : 'none';
+
+        // 보스 체력바
+        if (state.boss) {
+          document.getElementById('boss-panel').style.display = 'block';
+          document.getElementById('boss-name-text').textContent = state.boss.name;
+          const bPct = Math.max(0, Math.min(100, (state.boss.hp / state.boss.maxHp) * 100));
+          document.getElementById('boss-hp-bar').style.width = `${bPct}%`;
+          document.getElementById('boss-hp-text').textContent = `${Math.max(0, Math.ceil(state.boss.hp))} / ${state.boss.maxHp}`;
+        }
+
+        // 각성 쿨타임 표시
+        const awakenBtn = document.getElementById('awaken-btn');
+        if (awakenBtn.style.display !== 'none') {
+          if (p.awakenCooldown > 0) {
+            awakenBtn.disabled = true;
+            awakenBtn.textContent = `⏳ ${Math.ceil(p.awakenCooldown)}s`;
+          } else {
+            awakenBtn.disabled = false;
+            awakenBtn.textContent = p.weapon === 'dagger' ? '💨 검기 (10발)' : '⚡ 똥총 각성';
+          }
+        }
+      }
+
+      // 메인 루프
+      let lastTime = performance.now();
+      function gameLoop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        const hudVisible = hudEl.classList.contains('active') || hudEl.style.display === 'block';
+        if (hudVisible) {
+          updateGame(dt);
+          renderGame(now);
+        }
+  
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.stage === 5 && !state.boss) {
+          const rect = canvas.getBoundingClientRect();
+          const scaleX = canvas.width / rect.width;
+          const scaleY = canvas.height / rect.height;
+          const cx = (e.clientX - rect.left) * scaleX;
+          const cy = (e.clientY - rect.top) * scaleY;
+          if (state.s5.checkpointReady && state.throwCount >= 480 && cx >= 120 && cx <= 360 && cy >= 230 && cy <= 295) {
+            try { playSound('click'); } catch (err) {}
+            state.s5.arrived = true;
+            state.player.x = canvas.width / 2;
+            state.player.y = 285;
+            updateHUD();
+            startStage5Boss();
+          }
+        }
+      });
+
+      requestAnimationFrame(gameLoop);
+      }
+
+      function updateGame(dt) {
+        const p = state.player;
+
+        if (state.spinIntroTimer > 0) {
+          state.spinIntroTimer -= dt;
+          state.camYaw += dt * 3.8;
+          if (state.spinIntroTimer <= 0 && state.spinIntroCallback) {
+            const cb = state.spinIntroCallback;
+            state.spinIntroCallback = null;
+            cb();
+          }
+          return;
+        }
+
+        if (p.awakenCooldown > 0) {
+          p.awakenCooldown = Math.max(0, p.awakenCooldown - dt);
+          updateHUD();
+        }
+
+        // 스테이지 2 신호등 주기 및 주행 차량(빨간불엔 쌩쌩 달리고, 초록불엔 차가 사라짐)
+        if (state.stage === 2 && state.s2.phase === 'road') {
+          state.s2.lightTimer += dt;
+          if (state.s2.lightTimer >= 3.2) {
+            state.s2.lightTimer = 0;
+            state.s2.isGreenLight = !state.s2.isGreenLight;
+            if (state.s2.isGreenLight) {
+              state.s2.cars = [];
+            } else {
+              state.s2.carSpawnTimer = 0.05;
+            }
+            updateHUD();
+          }
+
+          if (state.s2.isGreenLight) {
+            state.s2.cars = [];
+            // 초록불에 도로 위쪽 학교 입구(y <= 216)에 닿으면 자동으로 학교 입장
+            if (p.y <= 216) {
+              state.s2.phase = 'school';
+              state.s2.floor = 1;
+              state.s2.room = '급식실';
+              state.s2.floorCooldown = 0.8;
+              p.x = canvas.width / 2;
+              p.y = canvas.height * 0.54;
+              showToast('🏫 남외중학교 1층 [급식실] 도착! 앞으로 가면 위층, 뒤로 가면 아래층!', 2400);
+              updateHUD();
+              return;
+            }
+          } else {
+            state.s2.carSpawnTimer -= dt;
+            if (state.s2.carSpawnTimer <= 0) {
+              state.s2.carSpawnTimer = 0.55;
+              const fromLeft = Math.random() < 0.5;
+              const laneY = 345 + (Math.random() < 0.5 ? -20 : 20);
+              state.s2.cars.push({
+                x: fromLeft ? -45 : canvas.width + 45,
+                y: laneY,
+                vx: fromLeft ? 450 : -450,
+                w: 46,
+                h: 24,
+                color: fromLeft ? '#ff3d00' : '#00b0ff',
+                hitDone: false
+              });
+            }
+          }
+
+          for (let ci = state.s2.cars.length - 1; ci >= 0; ci--) {
+            const car = state.s2.cars[ci];
+            car.x += car.vx * dt;
+            if (!car.hitDone && Math.abs(car.x - p.x) < 32 && Math.abs(car.y - (p.y - p.z)) < 24) {
+              car.hitDone = true;
+              playSound('boss');
+              showToast('🚗💨 쌩쌩 달리는 차에 치였습니다!! 빨간불 조심!', 1800);
+              spawnParticles(p.x, p.y - p.z, '#ffab40', 16);
+              p.lives--;
+              if (p.lives <= 0) {
+                triggerStageResetWithHako();
+                return;
+              } else {
+                p.hp = p.maxHp;
+                p.y = Math.min(canvas.height - 155, p.y + 45);
+                updateHUD();
+              }
+            }
+            if (car.x < -80 || car.x > canvas.width + 80) {
+              state.s2.cars.splice(ci, 1);
+            }
+          }
+        }
+
+        // 스테이지 4 실내 놀이공원 한 바퀴 투어
+        if (state.stage === 4 && state.s4.tourActive) {
+          state.s4.tourProgress += dt * 0.28;
+          const ang = state.s4.tourProgress * Math.PI * 2;
+          p.x = canvas.width / 2 + Math.cos(ang) * 110;
+          p.y = canvas.height * 0.45 + Math.sin(ang) * 120;
+          if (state.s4.tourProgress >= 1) {
+            state.s4.tourActive = false;
+            p.x = canvas.width / 2;
+            p.y = canvas.height * 0.58;
+            openChoiceModal(
+              '😔 <strong>"인간들이 행복해보여.. 어차피 인간들은 이미 충분히 잘사는데 내가 하는 행동이 의미가 있는걸까? 그냥 돌아갈래.."</strong>',
+              [
+                {
+                  label: '시작 화장실로 돌아가기',
+                  action: () => {
+                    state.s4.toiletEndingMode = true;
+                    showToast('화장실 변기에 닿으면 [변기엔딩]이 시작됩니다!', 2400);
+                    updateHUD();
+                  }
+                }
+              ]
+            );
+          }
+          return;
+        }
+
+        // 이동 및 점프
+        const moveSpeed = 195;
+        if (Math.hypot(joyVec.x, joyVec.y) > 0.08) {
+          p.x += joyVec.x * moveSpeed * dt;
+          p.y += joyVec.y * moveSpeed * dt;
+          p.facingAngle = Math.atan2(joyVec.y, joyVec.x);
+        }
+
+        if (p.z > 0 || p.vz > 0) {
+          p.z += p.vz * dt;
+          p.vz -= 980 * dt;
+          if (p.z <= 0) {
+            p.z = 0;
+            p.vz = 0;
+          }
+        }
+
+        // 스테이지 2 학교 층간 이동 (앞쪽으로 닿으면 위층, 뒤쪽으로 닿으면 아래층)
+        if (state.stage === 2 && state.s2.phase === 'school' && !state.boss) {
+          if (state.s2.floorCooldown > 0) {
+            state.s2.floorCooldown = Math.max(0, state.s2.floorCooldown - dt);
+          } else {
+            const floorRoomMap = {
+              1: '급식실',
+              2: '3학년 교실',
+              3: '1학년 교실 복도',
+              4: '교무·특별실',
+              5: '강당'
+            };
+            if (p.y <= 182) {
+              if (state.s2.floor < 5) {
+                state.s2.floor++;
+                state.s2.room = floorRoomMap[state.s2.floor];
+                state.s2.floorCooldown = 0.75;
+                p.y = canvas.height - 185;
+                showToast(
+                  state.s2.floor === 2
+                    ? `⬆️ 2층 [3학년 교실] 이동! 3-3반 학생 26명을 모두 맞히세요!`
+                    : `⬆️ ${state.s2.floor}층 [${state.s2.room}] 이동!`,
+                  1500
+                );
+                if (state.s2.floor === 5 && state.s2.missionsDone.every(Boolean)) {
+                  startStage2Boss();
+                }
+                updateHUD();
+              } else {
+                p.y = 184;
+                if (state.s2.missionsDone.every(Boolean)) {
+                  startStage2Boss();
+                } else {
+                  showToast('5층 강당입니다! 미션(급식실/3학년/1학년)을 완료하면 보스전이 열립니다.', 1800);
+                }
+              }
+            } else if (p.y >= canvas.height - 165) {
+              if (state.s2.floor > 1) {
+                state.s2.floor--;
+                state.s2.room = floorRoomMap[state.s2.floor];
+                state.s2.floorCooldown = 0.75;
+                p.y = 205;
+                showToast(`⬇️ ${state.s2.floor}층 [${state.s2.room}] 이동!`, 1400);
+                updateHUD();
+              } else {
+                p.y = canvas.height - 167;
+                showToast('여기가 1층 [급식실]입니다! (더 내려갈 층 없음)', 1200);
+              }
+            }
+          }
+        }
+
+        // 맵 경계 제한
+        if (state.stage === 2 && state.s2.phase === 'road') {
+          // 외길 도로 제한 (제4의 벽)
+          p.x = Math.max(canvas.width / 2 - 52, Math.min(canvas.width / 2 + 52, p.x));
+          p.y = Math.max(150, Math.min(canvas.height - 150, p.y));
+        } else {
+          p.x = Math.max(32, Math.min(canvas.width - 32, p.x));
+          p.y = Math.max(155, Math.min(canvas.height - 145, p.y));
+        }
+
+        // 스테이지 4 호텔 / 관람차 / 롤러코스터 접촉 자동 진입
+        if (state.stage === 4 && !state.boss && !state.s4.tourActive && !state.s4.toiletEndingMode) {
+          const choiceOpen = document.getElementById('choice-modal')?.classList.contains('active');
+          if (!choiceOpen && state.s4.targetObj) {
+            const distTarget = Math.hypot(p.x - state.s4.targetObj.x, p.y - state.s4.targetObj.y);
+            if (!state.s4.inMall && state.s4.targetObj.kind === 'hotel' && distTarget < 48) {
+              enterStage4Hotel();
+              return;
+            } else if (state.s4.inMall && state.s4.q1Asked && !state.s4.q2Asked && state.s4.targetObj.kind === 'ferris' && distTarget < 44) {
+              document.getElementById('hud-action-btn')?.click();
+              return;
+            } else if (state.s4.inMall && state.s4.q2Asked && !state.s4.q3Asked && state.s4.targetObj.kind === 'coaster' && distTarget < 44) {
+              document.getElementById('hud-action-btn')?.click();
+              return;
+            }
+          }
+        }
+
+        // 스테이지 4 변기엔딩 접촉 판정
+        if (state.stage === 4 && state.s4.toiletEndingMode) {
+          const tx = canvas.width / 2;
+          const ty = 260;
+          if (Math.hypot(p.x - tx, p.y - ty) < 42) {
+            state.s4.toiletEndingMode = false;
+            goToToiletEnding();
+            return;
+          }
+        }
+
+        // 스테이지 3 여성 추적 및 이탈 판정 (따라가기 선택 후에만 기차/음료 이벤트 진행)
+        const modalStillOpen = document.getElementById('choice-modal')?.classList.contains('active');
+        if (state.stage === 3 && state.s3.woman.active && state.s3.woman.followConfirmed && !modalStillOpen && !state.s3.inTrainToilet && !state.boss) {
+          const w = state.s3.woman;
+          const dist = Math.hypot(p.x - w.x, p.y - w.y);
+          if (dist > 130) {
+            w.awayTimer += dt;
+            if (!w.warned) {
+              w.warned = true;
+              showToast('여성: "얌전히 따라오세요~"', 1400);
+            }
+            if (w.awayTimer >= 60) {
+              w.active = false;
+              goToSunshineKindergartenEnding();
+              return;
+            }
+          } else {
+            w.awayTimer = Math.max(0, w.awayTimer - dt * 2);
+            w.warned = false;
+            // 여성도 천천히 이동
+            w.x += Math.cos(nowSec() * 0.8) * 35 * dt;
+            if (dist < 46) {
+              w.active = false;
+              openChoiceModal(
+                '🚄 기차 옆자리에 앉은 여성이 웃으며 말합니다:<br/>"같이 타주셔서 고마워요. 이 주스 드실래요?"',
+                [
+                  {
+                    label: '🥤 마시기',
+                    action: () => {
+                      showToast('주스를 마시고 그 자리에서 기절했습니다... (똥총 압수)', 2000);
+                      setTimeout(startStage3Boss, 1300);
+                    }
+                  },
+                  {
+                    label: '🙅 안마시기',
+                    action: () => {
+                      showToast('여성의 눈빛이 돌변하며 억지로 먹여서 기절시켰습니다! (똥총 압수)', 2200);
+                      setTimeout(startStage3Boss, 1300);
+                    }
+                  }
+                ]
+              );
+              return;
+            }
+          }
+        }
+
+        // 스테이지 6 변기 러시 업데이트
+        if (state.stage === 6 && state.s6.rushActive) {
+          state.s6.rushTimer -= dt;
+          updateRushUI();
+          if (state.s6.rushTimer <= 0) {
+            state.s6.rushActive = false;
+            document.getElementById('rush-box').style.display = 'none';
+            damagePlayer(9999);
+            return;
+          }
+        }
+
+        // 플레이어 투사체 업데이트
+        for (let i = state.projectiles.length - 1; i >= 0; i--) {
+          const pr = state.projectiles[i];
+          pr.x += pr.vx * dt;
+          pr.y += pr.vy * dt;
+          pr.life -= dt;
+
+          if (state.boss) {
+            const b = state.boss;
+            if (Math.hypot(pr.x - b.x, pr.y - b.y) < b.r + 14) {
+              // 스테이지 4 회피 패턴 (1/5 확률)
+              if (b.type === 's4' && Math.random() < 0.2) {
+                showToast('회피하기! 롤코가 빠르게 피했습니다!', 800);
+              } else {
+                let dmg = 15;
+                if (pr.isAwaken) dmg = 150;
+                else if (p.weapon === 'poop') dmg = 15;
+                else if (p.weapon === 'poopgun' || p.weapon === 'dagger') dmg = 45;
+                else if (p.weapon === 'twin') dmg = 60;
+                else if (p.weapon === 'bazooka') dmg = 260;
+
+                b.hp -= dmg;
+                spawnParticles(b.x, b.y, '#8b4513', pr.kind === 'bazooka' ? 16 : 6);
+                if (pr.kind === 'bazooka') {
+                  state.bossFx.push({ x: b.x, y: b.y - 36, text: `💥 바주카 직격! -${dmg}`, color: '#ffab40', life: 0.85 });
+                }
+                updateHUD();
+
+                // 최종변기 HP 150 미만 막판 스퍼트 변기 러시 (완화)
+                if (b.type === 'final_toilet' && b.hp < 150 && !b.rushTriggered && b.hp > 0) {
+                  b.rushTriggered = true;
+                  state.s6.rushActive = true;
+                  state.s6.rushTimer = 32;
+                  state.s6.finalThrows = 0;
+                  document.getElementById('rush-box').style.display = 'block';
+                  updateRushUI();
+                  showToast('🚨 최종변기 막판 스퍼트! 32초 안에 최종투척 80회!', 2800);
+                }
+
+                if (b.hp <= 0) {
+                  state.projectiles.splice(i, 1);
+                  handleBossDefeated();
+                  return;
+                }
+              }
+              state.projectiles.splice(i, 1);
+              continue;
+            }
+          }
+
+          if (pr.life <= 0) {
+            state.projectiles.splice(i, 1);
+          }
+        }
+
+        // 보스 패턴 업데이트 (브리핑 모달이 닫힌 뒤 진행)
+        const briefingOpen = document.getElementById('boss-intro-modal')?.style.display === 'flex';
+        if (state.boss && !state.s6.rushActive && !briefingOpen) {
+          updateBossAI(dt);
+        }
+
+        // 적 투사체 업데이트
+        for (let i = state.enemyProjectiles.length - 1; i >= 0; i--) {
+          const ep = state.enemyProjectiles[i];
+          if (ep.homingTimer > 0) {
+            ep.homingTimer -= dt;
+            const ang = Math.atan2(p.y - ep.y, p.x - ep.x);
+            ep.vx = Math.cos(ang) * ep.speed;
+            ep.vy = Math.sin(ang) * ep.speed;
+          }
+          ep.x += ep.vx * dt;
+          ep.y += ep.vy * dt;
+          ep.life -= dt;
+
+          if (Math.hypot(ep.x - p.x, ep.y - (p.y - p.z)) < p.r + ep.r) {
+            const d = ep.dmg;
+            state.enemyProjectiles.splice(i, 1);
+            damagePlayer(d);
+            continue;
+          }
+
+          if (ep.life <= 0) {
+            state.enemyProjectiles.splice(i, 1);
+          }
+        }
+
+        // 뺏기 버튼 타이머
+        if (state.s3.stealBtnTimer > 0) {
+          state.s3.stealBtnTimer -= dt;
+          if (state.s3.stealBtnTimer <= 0) {
+            document.getElementById('steal-btn').style.display = 'none';
+          }
+        }
+
+        // 보스 기술 이펙트 업데이트
+        for (let i = state.bossFx.length - 1; i >= 0; i--) {
+          const fx = state.bossFx[i];
+          fx.y -= 24 * dt;
+          fx.life -= dt;
+          if (fx.life <= 0) state.bossFx.splice(i, 1);
+        }
+
+        // 파티클 업데이트
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) state.particles.splice(i, 1);
+        }
+      }
+
+      function nowSec() {
+        return performance.now() / 1000;
+      }
+
+      function updateBossAI(dt) {
+        const b = state.boss;
+        const p = state.player;
+        b.attackTimer -= dt;
+
+        // 보스 좌우 이동 (조금 더 민첩하게)
+        b.x += Math.sin(nowSec() * 1.85) * 98 * dt;
+        b.x = Math.max(65, Math.min(canvas.width - 65, b.x));
+
+        if (b.attackTimer <= 0) {
+          b.patternIdx++;
+          const pushSkillBanner = (txt, color = '#ffd54f') => {
+            b.skillBanner = txt;
+            b.skillBannerTimer = 1.3;
+            state.bossFx.push({ x: b.x, y: b.y - 48, text: txt, color, life: 1.25 });
+            showToast(`⚔️ ${txt}`, 1150);
+          };
+
+          if (b.type === 's1') {
+            b.attackTimer = 1.0;
+            const pat = b.patternIdx % 3;
+            if (pat === 0) {
+              pushSkillBanner('🦵 발차기! (28)', '#ff9800');
+              fireEnemyShot(b.x, b.y, 280, 28, '#ff9800', 11, 0, 0, 'kick');
+            } else if (pat === 1) {
+              pushSkillBanner('👊 주먹질! (22)', '#ffeb3b');
+              fireEnemyShot(b.x, b.y, 310, 22, '#ffeb3b', 10, 0, 0, 'punch');
+            } else {
+              pushSkillBanner('👁️💃 안구테러 댄스! (38)', '#ea80fc');
+              for (let k = -1; k <= 1; k++) {
+                fireEnemyShot(b.x, b.y, 315, 38, '#e040fb', 11, k * 0.17, 0, 'eye_beam');
+              }
+            }
+          } else if (b.type === 's2') {
+            b.attackTimer = 0.8;
+            const pat = b.patternIdx % 3;
+            if (pat === 0) {
+              pushSkillBanner('🗳️ 선거표 암살! (52)', '#90caf9');
+              for (let k = -1; k <= 1; k++) {
+                fireEnemyShot(b.x, b.y, 330, 52, '#90caf9', 11, k * 0.22, 0, 'vote');
+              }
+            } else if (pat === 1) {
+              pushSkillBanner('👓⚡ 안경 빔! (65)', '#00e5ff');
+              fireEnemyShot(b.x, b.y, 375, 65, '#00e5ff', 13, 0, 0, 'glasses_beam');
+            } else {
+              pushSkillBanner('✏️💼 왓츠인마이 필통! (105)', '#ff5252');
+              fireEnemyShot(b.x, b.y, 315, 105, '#ff5252', 15, 0, 0, 'pencil_case');
+            }
+          } else if (b.type === 's3') {
+            b.attackTimer = 0.92;
+            const pat = b.patternIdx % 4;
+            if (pat === 0) {
+              pushSkillBanner('💋 유혹하기! (42)', '#ff80ab');
+              fireEnemyShot(b.x, b.y, 265, 42, '#ff80ab', 11, 0, 1.7, 'seduce');
+            } else if (pat === 1) {
+              pushSkillBanner('🔫💩 똥총쏘기! (48) [뺏기 가능]', '#ffab40');
+              state.s3.stealBtnTimer = 1.1;
+              document.getElementById('steal-btn').style.display = 'block';
+              setTimeout(() => {
+                if (state.boss && state.boss.type === 's3' && state.s3.stealBtnTimer > 0) {
+                  for (let k = -1; k <= 1; k++) {
+                    fireEnemyShot(b.x, b.y, 330, 48, '#6d3914', 11, k * 0.19, 0, 'poop_gun');
+                  }
+                }
+              }, 480);
+            } else if (pat === 2) {
+              const dmg = p.hp <= 150 ? 100 : 60;
+              pushSkillBanner(`🚨 방범대 급습! (${dmg})`, '#ff5252');
+              fireEnemyShot(b.x, b.y, 320, dmg, '#ff5252', 12, 0, 0, 'patrol');
+            } else {
+              pushSkillBanner('🔦 호루라기 탄막! (36)', '#fff59d');
+              for (let k = -1; k <= 1; k++) {
+                fireEnemyShot(b.x, b.y, 290, 36, '#fff59d', 9, k * 0.26, 0, 'whistle');
+              }
+            }
+          } else if (b.type === 's4') {
+            b.attackTimer = 0.9;
+            const pat = b.patternIdx % 3;
+            if (pat === 0) {
+              pushSkillBanner('🎢💨 롤코 돌진탄! (75)', '#ff7043');
+              fireEnemyShot(b.x, b.y, 350, 75, '#ff7043', 14, 0, 0, 'coaster_dash');
+            } else if (pat === 1) {
+              pushSkillBanner('🌪️ 회전 회오리! (92)', '#b2ebf2');
+              for (let k = -1; k <= 1; k++) {
+                fireEnemyShot(b.x, b.y, 250, 92, '#b2ebf2', 13, k * 0.23, k === 0 ? 3.5 : 0, 'tornado');
+              }
+            } else {
+              pushSkillBanner('🔊 환호성 소음공해! (82)', '#ce93d8');
+              for (let k = -1; k <= 1; k++) {
+                fireEnemyShot(b.x, b.y, 310, 82, '#ce93d8', 12, k * 0.18, 0, 'scream');
+              }
+            }
+          } else if (b.type === 's5') {
+            b.attackTimer = 1.45;
+            const pat = b.patternIdx % 3;
+            if (pat === 0) {
+              pushSkillBanner('🚨 삑삑—! 검색대 소음테러! (22)', '#ffd54f');
+              for (let k = -1; k <= 1; k++) {
+                fireEnemyShot(b.x, b.y, 230, 22, '#ffd54f', 12, k * 0.2, 0, 'beep');
+              }
+            } else if (pat === 1) {
+              pushSkillBanner('🐕‍🦺💥 마약탐지견 돌격! (55)', '#ff5252');
+              fireEnemyShot(b.x, b.y, 235, 55, '#ff5252', 17, 0, 0.45, 'sniffer_dog');
+            } else {
+              pushSkillBanner('🧳💨 압수 가방 투척! (30)', '#81c784');
+              for (let k = 0; k < 3; k++) {
+                setTimeout(() => {
+                  if (state.boss) fireEnemyShot(b.x, b.y, 220, 30, '#81c784', 13, (k - 1) * 0.18, 0, 'bag');
+                }, k * 260);
+              }
+            }
+          } else if (b.type === 's6_guards') {
+            b.attackTimer = 0.90;
+            pushSkillBanner('🕶️💥 경호원 5인 일제 사격! (62)', '#ff8a65');
+            for (let k = -2; k <= 2; k++) {
+              fireEnemyShot(b.x, b.y, 305, 62, '#ff8a65', 11, k * 0.21, 0, 'guard_shot');
+            }
+          } else if (b.type === 'final_toilet') {
+            const enrage = b.hp < b.maxHp * 0.35;
+            b.attackTimer = enrage ? 1.05 : 1.30;
+            const pat = b.patternIdx % 3;
+            if (pat === 0) {
+              pushSkillBanner('🌊🚽 최종변기 회오리 물내리기! (48)', '#4dd0e1');
+              for (let k = -1; k <= 1; k++) {
+                fireEnemyShot(b.x, b.y, enrage ? 265 : 235, 48, '#4dd0e1', 13, k * 0.22, 0.75, 'flush_wave');
+              }
+            } else if (pat === 1) {
+              pushSkillBanner('💣💩 변기 압력 폭탄! (56)', '#ff7043');
+              for (let k = -1; k <= 1; k++) {
+                fireEnemyShot(b.x, b.y, enrage ? 255 : 225, 56, '#ff7043', 14, k * 0.24, 0, 'toilet_bomb');
+              }
+            } else {
+              pushSkillBanner('🌪️💥 소용돌이 탄막! (44)', '#ff5252');
+              for (let k = -1; k <= 1; k++) {
+                fireEnemyShot(b.x, b.y, enrage ? 275 : 240, 44, '#ff5252', 12, k * 0.20, 0.85, 'flush_wave');
+              }
+            }
+          }
+        }
+      }
+
+      function fireEnemyShot(sx, sy, speed, dmg, color, r, angleOffset = 0, homingTimer = 0, skillKind = 'normal') {
+        const p = state.player;
+        const ang = Math.atan2(p.y - sy, p.x - sx) + angleOffset;
+        state.enemyProjectiles.push({
+          x: sx,
+          y: sy,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed,
+          speed,
+          dmg,
+          color,
+          r,
+          life: 2.6,
+          homingTimer,
+          skillKind
+        });
+      }
+
+      function renderGame(now) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 스테이지 배경
+        if (state.stage === 1) {
+          ctx.fillStyle = '#3b2618';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.strokeStyle = 'rgba(255,220,170,0.12)';
+          for (let g = 40; g < canvas.width; g += 60) {
+            ctx.beginPath(); ctx.moveTo(g, 130); ctx.lineTo(g, canvas.height - 120); ctx.stroke();
+          }
+          // 집 가구 배치 (러그, 소파, 탁자, 화장실 변기, 화분)
+          ctx.fillStyle = 'rgba(186, 104, 58, 0.35)';
+          drawRoundedRect(ctx, 130, 380, 220, 150, 18);
+          ctx.fill();
+
+          // 소파
+          ctx.fillStyle = '#795548';
+          ctx.strokeStyle = '#3e2723';
+          ctx.lineWidth = 2;
+          drawRoundedRect(ctx, 155, 345, 170, 38, 10);
+          ctx.fill(); ctx.stroke();
+          drawRoundedRect(ctx, 145, 355, 18, 28, 6);
+          ctx.fill(); ctx.stroke();
+          drawRoundedRect(ctx, 317, 355, 18, 28, 6);
+          ctx.fill(); ctx.stroke();
+
+          // 거실 탁자
+          ctx.fillStyle = '#8d6e63';
+          drawRoundedRect(ctx, 195, 430, 90, 44, 8);
+          ctx.fill(); ctx.stroke();
+
+          // 변기 (시작 지점 근처)
+          ctx.fillStyle = '#eceff1';
+          drawRoundedRect(ctx, 62, 220, 44, 48, 10);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#37474f';
+          ctx.font = 'bold 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('🚽변기', 84, 248);
+
+          // 화분
+          ctx.fillStyle = '#d84315';
+          ctx.beginPath();
+          ctx.arc(395, 245, 15, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#4caf50';
+          ctx.beginPath();
+          ctx.arc(395, 232, 16, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (state.stage === 2) {
+          if (state.s2.phase === 'road') {
+            ctx.fillStyle = '#2e5e32';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 도로 위쪽 남외중학교 건물 외관
+            ctx.fillStyle = '#d7ccc8';
+            ctx.strokeStyle = '#4e342e';
+            ctx.lineWidth = 2.5;
+            drawRoundedRect(ctx, 110, 132, 260, 82, 10);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#5d4037';
+            ctx.fillRect(222, 174, 36, 40);
+            ctx.fillStyle = '#fff9c4';
+            for (let wx = 128; wx <= 332; wx += 42) {
+              if (wx > 205 && wx < 265) continue;
+              ctx.fillRect(wx, 148, 22, 18);
+            }
+            ctx.fillStyle = '#1b5e20';
+            drawRoundedRect(ctx, 165, 136, 150, 20, 6);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🏫 남외중학교', canvas.width / 2, 150);
+
+            ctx.fillStyle = '#383838';
+            ctx.fillRect(canvas.width / 2 - 58, 214, 116, canvas.height - 334);
+            // 횡단보도 흰 줄무늬
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            for (let sy = 335; sy <= 385; sy += 12) {
+              ctx.fillRect(canvas.width / 2 - 48, sy, 96, 6);
+            }
+            ctx.fillStyle = state.s2.isGreenLight ? '#2ecc71' : '#e74c3c';
+            ctx.fillRect(canvas.width / 2 - 58, 360, 116, 26);
+            // 달리는 자동차 렌더링
+            (state.s2.cars || []).forEach(car => {
+              ctx.save();
+              ctx.fillStyle = car.color;
+              drawRoundedRect(ctx, car.x - car.w / 2, car.y - car.h / 2, car.w, car.h, 6);
+              ctx.fill();
+              ctx.fillStyle = '#fffde7';
+              ctx.fillRect(car.vx > 0 ? car.x + car.w / 2 - 6 : car.x - car.w / 2 + 2, car.y - 6, 4, 12);
+              ctx.fillStyle = '#fff';
+              ctx.font = 'bold 10px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText('🚗', car.x, car.y + 4);
+              ctx.restore();
+            });
+          } else {
+            // 남외중학교 1~5층 구조: 상단 앞쪽(위층 이동), 하단 뒤쪽(아래층 이동)
+            ctx.fillStyle = '#26201b';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 건물 외벽
+            ctx.strokeStyle = '#a1887f';
+            ctx.lineWidth = 3;
+            drawRoundedRect(ctx, 24, 152, canvas.width - 48, canvas.height - 295, 14);
+            ctx.stroke();
+
+            // 앞쪽(위층 계단/통로) & 뒤쪽(아래층 계단/통로) 표시대
+            ctx.fillStyle = state.s2.floor < 5 ? 'rgba(76, 175, 80, 0.25)' : 'rgba(255, 213, 79, 0.15)';
+            drawRoundedRect(ctx, 90, 158, canvas.width - 180, 26, 7);
+            ctx.fill();
+            ctx.fillStyle = '#c8e6c9';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(
+              state.s2.floor < 5 ? `⬆️ 앞쪽으로 가면 ${state.s2.floor + 1}층 이동` : '👑 최상층 5층 강당',
+              canvas.width / 2,
+              175
+            );
+
+            ctx.fillStyle = state.s2.floor > 1 ? 'rgba(255, 152, 0, 0.25)' : 'rgba(255, 255, 255, 0.08)';
+            drawRoundedRect(ctx, 90, canvas.height - 174, canvas.width - 180, 24, 7);
+            ctx.fill();
+            ctx.fillStyle = '#ffe0b2';
+            ctx.fillText(
+              state.s2.floor > 1 ? `⬇️ 뒤쪽으로 가면 ${state.s2.floor - 1}층 이동` : '🏫 1층 급식실 시작점',
+              canvas.width / 2,
+              canvas.height - 158
+            );
+
+            // 현재 층 메인 안내판
+            ctx.fillStyle = '#1b5e20';
+            drawRoundedRect(ctx, 56, 192, canvas.width - 112, 34, 9);
+            ctx.fill();
+            ctx.fillStyle = '#ffe599';
+            ctx.font = 'bold 14px sans-serif';
+            ctx.fillText(`남외중학교 ${state.s2.floor}층 · [${state.s2.room}]`, canvas.width / 2, 214);
+
+            // 좌측 1~5층 층별 요약 맵 (미션은 1·2·3층만 해당, 4·5층은 미션 없음)
+            const floorsInfo = [
+              { f: 5, label: '5층: 강당 [미션X]' },
+              { f: 4, label: '4층: 교무·특별실 [미션X]' },
+              { f: 3, label: '3층: 1학년 교실 복도 (45)' },
+              { f: 2, label: '2층: 3학년 교실 (26)' },
+              { f: 1, label: '1층: 급식실 (90)' }
+            ];
+            floorsInfo.forEach((fi, idx) => {
+              const fy = 242 + idx * 42;
+              const isCur = state.s2.floor === fi.f;
+              ctx.fillStyle = isCur ? 'rgba(255, 202, 40, 0.28)' : 'rgba(255, 255, 255, 0.06)';
+              ctx.strokeStyle = isCur ? '#ffd54f' : '#6d4c41';
+              ctx.lineWidth = isCur ? 2 : 1;
+              drawRoundedRect(ctx, 36, fy, 184, 34, 7);
+              ctx.fill();
+              ctx.stroke();
+              ctx.fillStyle = isCur ? '#fff59d' : '#d7ccc8';
+              ctx.font = 'bold 11px sans-serif';
+              ctx.textAlign = 'left';
+              ctx.fillText(fi.label, 46, fy + 21);
+            });
+
+            // 우측 현재 층 인테리어 소품 (미션은 1·2·3층만 해당, 4·5층은 미션 없음)
+            ctx.fillStyle = 'rgba(255,255,255,0.04)';
+            ctx.strokeStyle = '#8d6e63';
+            ctx.lineWidth = 1.5;
+            drawRoundedRect(ctx, 232, 242, 212, 202, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            if (state.s2.floor === 1) {
+              ctx.fillStyle = '#8d6e63';
+              drawRoundedRect(ctx, 252, 268, 72, 34, 6); ctx.fill();
+              drawRoundedRect(ctx, 352, 268, 72, 34, 6); ctx.fill();
+              drawRoundedRect(ctx, 252, 325, 72, 34, 6); ctx.fill();
+              drawRoundedRect(ctx, 352, 325, 72, 34, 6); ctx.fill();
+              ctx.fillStyle = '#ffe0b2';
+              ctx.font = 'bold 12px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText('🍽️ 1층 급식실 [미션O · 90회]', 338, 395);
+            } else if (state.s2.floor === 2) {
+              if (!Array.isArray(state.s2.class3_3Students) || state.s2.class3_3Students.length !== 26) {
+                state.s2.class3_3Students = Array.from({ length: 26 }, (_, idx) => ({
+                  id: idx + 1,
+                  name: `3-3 #${idx + 1}`,
+                  x: 248,
+                  y: 266,
+                  hit: state.s2.studentsHit ? state.s2.studentsHit.has(idx + 1) : false
+                }));
+              }
+              const list26 = state.s2.class3_3Students;
+              list26.forEach((st, i) => {
+                const col = i % 7;
+                const row = Math.floor(i / 7);
+                const sx = 248 + col * 29;
+                const sy = 266 + row * 33;
+                st.x = sx;
+                st.y = sy;
+
+                // 교실 배경 카드 칸
+                ctx.fillStyle = st.hit ? 'rgba(76, 175, 80, 0.22)' : 'rgba(255, 255, 255, 0.08)';
+                drawRoundedRect(ctx, sx - 12, sy - 13, 24, 27, 5);
+                ctx.fill();
+
+                // 학생 몸통 & 머리
+                ctx.fillStyle = st.hit ? '#4caf50' : '#42a5f5';
+                drawRoundedRect(ctx, sx - 7, sy + 2, 14, 10, 3);
+                ctx.fill();
+
+                ctx.fillStyle = st.hit ? '#a5d6a7' : '#ffe082';
+                ctx.beginPath();
+                ctx.arc(sx, sy - 4, 6.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#1a1a1a';
+                ctx.beginPath();
+                ctx.arc(sx - 2.2, sy - 4, 1.2, 0, Math.PI * 2);
+                ctx.arc(sx + 2.2, sy - 4, 1.2, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (st.hit) {
+                  ctx.fillStyle = '#5d2e0c';
+                  ctx.font = 'bold 9px sans-serif';
+                  ctx.textAlign = 'center';
+                  ctx.fillText('💩', sx, sy + 11);
+                }
+              });
+              ctx.fillStyle = '#fff59d';
+              ctx.font = 'bold 12px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText(`🧑‍🎓 3-3반 학생 ${26 - state.s2.studentsHit.size}명 남음 (${state.s2.studentsHit.size}/26 명중)`, 338, 434);
+            } else if (state.s2.floor === 3) {
+              ctx.fillStyle = '#90a4ae';
+              for (let lx = 250; lx <= 405; lx += 52) {
+                ctx.fillRect(lx, 270, 36, 22);
+                ctx.fillRect(lx, 320, 36, 22);
+              }
+              ctx.fillStyle = '#b2ebf2';
+              ctx.font = 'bold 12px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText('🏫 3층 1학년 교실 복도 [미션O · 45회]', 338, 395);
+            } else if (state.s2.floor === 4) {
+              ctx.fillStyle = '#6d4c41';
+              drawRoundedRect(ctx, 256, 272, 164, 48, 8); ctx.fill();
+              drawRoundedRect(ctx, 256, 336, 74, 34, 6); ctx.fill();
+              drawRoundedRect(ctx, 346, 336, 74, 34, 6); ctx.fill();
+              ctx.fillStyle = '#ffe082';
+              ctx.font = 'bold 12px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText('📋 4층 교무·특별실 [미션 없음]', 338, 405);
+            } else if (state.s2.floor === 5) {
+              ctx.fillStyle = '#7b1fa2';
+              drawRoundedRect(ctx, 254, 266, 168, 54, 10); ctx.fill();
+              ctx.fillStyle = '#f3e5f5';
+              ctx.font = 'bold 13px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText('🎭 5층 강당 [미션 없음]', 338, 298);
+              ctx.font = 'bold 11px sans-serif';
+              ctx.fillText('미션 완료 시 자동 이동 & 보스전!', 338, 365);
+            }
+          }
+        } else if (state.stage === 3) {
+          ctx.fillStyle = state.s3.inTrainToilet ? '#1f2b36' : '#26323d';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          if (!state.s3.inTrainToilet) {
+            // 서울행 기차역 승강장 & 열차 & 안내판
+            ctx.fillStyle = '#37474f';
+            ctx.fillRect(0, 145, canvas.width, 62);
+            ctx.fillStyle = '#ffd54f';
+            ctx.font = 'bold 13px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🚆 서울행 KTX 승강장 (목표: 330회 투척)', canvas.width / 2, 172);
+            ctx.fillStyle = '#eceff1';
+            drawRoundedRect(ctx, 70, 184, 340, 22, 6);
+            ctx.fill();
+            ctx.fillStyle = '#1b5e20';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.fillText('서울역행 열차 대기 중 · 승객/역무원에게 투척!', canvas.width / 2, 199);
+
+            // 승강장 타일 라인
+            ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+            ctx.lineWidth = 1;
+            for (let gx = 40; gx < canvas.width; gx += 60) {
+              ctx.beginPath(); ctx.moveTo(gx, 210); ctx.lineTo(gx, canvas.height - 130); ctx.stroke();
+            }
+
+            // 승객 및 역무원 캐릭터 렌더링
+            (state.s3.passengers || []).forEach(psg => {
+              ctx.fillStyle = '#fbd3b5';
+              ctx.beginPath();
+              ctx.arc(psg.x, psg.y - 10, 10, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#5c6bc0';
+              drawRoundedRect(ctx, psg.x - 10, psg.y, 20, 18, 5);
+              ctx.fill();
+              ctx.fillStyle = '#fff59d';
+              ctx.font = 'bold 10px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText(`${psg.label}${psg.hit > 0 ? ` (${psg.hit})` : ''}`, psg.x, psg.y - 24);
+            });
+          } else {
+            ctx.fillStyle = '#ffd54f';
+            ctx.font = 'bold 13px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🚽 기차 화장실 결전! 방범대 대장을 물리치세요', canvas.width / 2, 175);
+          }
+        } else if (state.stage === 4) {
+          ctx.fillStyle = state.s4.toiletEndingMode ? '#1e1612' : (state.s4.inMall ? '#2c1836' : '#1d2d3d');
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          if (state.s4.toiletEndingMode) {
+            ctx.fillStyle = '#f4f8fb';
+            drawRoundedRect(ctx, canvas.width / 2 - 36, 230, 72, 60, 14);
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 13px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🚽 변기', canvas.width / 2, 220);
+          } else if (state.s4.targetObj && !state.boss) {
+            const tObj = state.s4.targetObj;
+            ctx.fillStyle = '#ffd54f';
+            ctx.beginPath();
+            ctx.arc(tObj.x, tObj.y, 18, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.font = 'bold 13px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(tObj.label, tObj.x, tObj.y - 24);
+          }
+        } else if (state.stage === 5) {
+          // 공항 터미널 & 활주로 배경
+          ctx.fillStyle = '#1b2836';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          // 상단 활주로 & 비행기
+          ctx.fillStyle = '#2c3e50';
+          ctx.fillRect(0, 132, canvas.width, 78);
+          ctx.strokeStyle = '#ffd54f';
+          ctx.setLineDash([14, 10]);
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(16, 171);
+          ctx.lineTo(canvas.width - 16, 171);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // 비행기 실루엣
+          ctx.fillStyle = '#eceff1';
+          drawRoundedRect(ctx, 74, 152, 118, 22, 10);
+          ctx.fill();
+          ctx.fillStyle = '#90a4ae';
+          ctx.beginPath();
+          ctx.moveTo(118, 163);
+          ctx.lineTo(148, 140);
+          ctx.lineTo(164, 140);
+          ctx.lineTo(142, 163);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(116, 163);
+          ctx.lineTo(144, 186);
+          ctx.lineTo(160, 186);
+          ctx.lineTo(140, 163);
+          ctx.closePath();
+          ctx.fill();
+
+          // 터미널 구역 & 보안검색대 게이트
+          ctx.fillStyle = '#243447';
+          drawRoundedRect(ctx, 28, 222, canvas.width - 56, canvas.height - 362, 14);
+          ctx.fill();
+
+          const gateActive = state.s5.checkpointReady;
+          ctx.fillStyle = gateActive ? '#1b5e20' : '#37474f';
+          ctx.strokeStyle = gateActive ? '#69f0ae' : '#ffab40';
+          ctx.lineWidth = 2.5;
+          drawRoundedRect(ctx, 130, 238, 220, 48, 10);
+          ctx.fill(); ctx.stroke();
+
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 13px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(
+            gateActive ? '🛂 보안검색대 개방! [검색대] 버튼 클릭' : `🛂 보안검색대 (투척 ${Math.min(480, state.throwCount)}/480)`,
+            canvas.width / 2,
+            267
+          );
+
+          // 수하물 컨베이어 벨트 & 여행 가방들
+          ctx.fillStyle = '#455a64';
+          drawRoundedRect(ctx, 64, 336, 150, 32, 8);
+          ctx.fill();
+          ctx.fillStyle = '#cfd8dc';
+          ctx.font = 'bold 10px sans-serif';
+          ctx.fillText('🧳 수하물 벨트', 139, 356);
+
+          ctx.fillStyle = '#ff8a65';
+          drawRoundedRect(ctx, 82, 342, 22, 18, 4); ctx.fill();
+          ctx.fillStyle = '#4fc3f7';
+          drawRoundedRect(ctx, 118, 342, 24, 18, 4); ctx.fill();
+          ctx.fillStyle = '#aed581';
+          drawRoundedRect(ctx, 158, 342, 22, 18, 4); ctx.fill();
+
+          // 탑승 게이트 안내판들
+          ctx.fillStyle = '#1565c0';
+          drawRoundedRect(ctx, 256, 334, 154, 36, 8);
+          ctx.fill();
+          ctx.fillStyle = '#e3f2fd';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.fillText('✈️ GATE 07 · 서울/국제선', 333, 356);
+
+          // 공항 대기 좌석
+          ctx.fillStyle = '#546e7a';
+          for (let cx = 76; cx <= 376; cx += 100) {
+            drawRoundedRect(ctx, cx, 422, 64, 20, 5);
+            ctx.fill();
+          }
+        } else {
+          ctx.fillStyle = '#2a1612';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // 바닥 똥 자국
+        state.poopDecals.forEach(d => {
+          ctx.fillStyle = `rgba(92, 46, 14, ${d.alpha})`;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // 스테이지 3 여성 표시
+        if (state.stage === 3 && state.s3.woman.active) {
+          const w = state.s3.woman;
+          ctx.fillStyle = '#ff80ab';
+          ctx.beginPath();
+          ctx.arc(w.x, w.y, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('💃 미모의 여성', w.x, w.y - 24);
+        }
+
+        // 보스 렌더링 (인간 캐릭터 외형 + 최종변기)
+        if (state.boss) {
+          const b = state.boss;
+          ctx.save();
+          if (b.type === 'final_toilet') {
+            ctx.fillStyle = '#eceff1';
+            ctx.strokeStyle = '#546e7a';
+            ctx.lineWidth = 3;
+            drawRoundedRect(ctx, b.x - b.r * 0.85, b.y - b.r * 0.7, b.r * 1.7, b.r * 1.45, 16);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#263238';
+            ctx.font = 'bold 13px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🚽 최종변기', b.x, b.y + 5);
+          } else if (b.type === 's4') {
+            const vibY = Math.sin(now * 0.025) * 2.5;
+            // 레일 및 그림자
+            ctx.strokeStyle = '#90a4ae';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(b.x - 42, b.y + 24);
+            ctx.lineTo(b.x + 42, b.y + 24);
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(0,0,0,0.38)';
+            ctx.beginPath();
+            ctx.ellipse(b.x, b.y + 24, 34, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 롤러코스터 앞칸(선두 차량) 차체
+            ctx.fillStyle = '#e53935';
+            ctx.strokeStyle = '#ffeb3b';
+            ctx.lineWidth = 2.5;
+            drawRoundedRect(ctx, b.x - 28, b.y - 16 + vibY, 56, 34, 10);
+            ctx.fill(); ctx.stroke();
+
+            // 앞칸 노즈/범퍼 & 헤드라이트
+            ctx.fillStyle = '#fdd835';
+            drawRoundedRect(ctx, b.x - 22, b.y + 8 + vibY, 44, 10, 4);
+            ctx.fill();
+
+            ctx.fillStyle = '#fffde7';
+            ctx.beginPath();
+            ctx.arc(b.x - 14, b.y + 13 + vibY, 4.5, 0, Math.PI * 2);
+            ctx.arc(b.x + 14, b.y + 13 + vibY, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 좌석 등받이 & 안전바
+            ctx.fillStyle = '#263238';
+            drawRoundedRect(ctx, b.x - 20, b.y - 24 + vibY, 16, 12, 3);
+            ctx.fill();
+            ctx.fillStyle = '#263238';
+            drawRoundedRect(ctx, b.x + 4, b.y - 24 + vibY, 16, 12, 3);
+            ctx.fill();
+
+            ctx.strokeStyle = '#ff9800';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(b.x - 22, b.y - 8 + vibY);
+            ctx.lineTo(b.x + 22, b.y - 8 + vibY);
+            ctx.stroke();
+
+            ctx.fillStyle = '#fff59d';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🎢 롤코 앞칸 #01', b.x, b.y - 32 + vibY);
+          } else {
+            const bobY = Math.sin(now * 0.008) * 3;
+            // 그림자
+            ctx.fillStyle = 'rgba(0,0,0,0.35)';
+            ctx.beginPath();
+            ctx.ellipse(b.x, b.y + b.r * 0.75, b.r * 0.7, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 옷/상체
+            let suitColor = '#5c6bc0';
+            let hairColor = '#212121';
+            let badgeText = '인간 보스';
+            if (b.type === 's1') { suitColor = '#42a5f5'; hairColor = '#3e2723'; badgeText = '나를 싼 인간'; }
+            else if (b.type === 's2') { suitColor = '#1e88e5'; hairColor = '#111'; badgeText = '전교회장'; }
+            else if (b.type === 's3') { suitColor = '#8d6e63'; hairColor = '#1a1a1a'; badgeText = '방범대장'; }
+            else if (b.type === 's5') { suitColor = '#283593'; hairColor = '#0d47a1'; badgeText = '검색대 보안관'; }
+            else if (b.type === 's6_guards') { suitColor = '#263238'; hairColor = '#000'; badgeText = '경호원 5명'; }
+
+            ctx.fillStyle = suitColor;
+            ctx.strokeStyle = '#fff3e0';
+            ctx.lineWidth = 2;
+            drawRoundedRect(ctx, b.x - 16, b.y - 2 + bobY, 32, 26, 8);
+            ctx.fill();
+            ctx.stroke();
+
+            // 머리 & 얼굴
+            ctx.fillStyle = '#fbd3b5';
+            ctx.beginPath();
+            ctx.arc(b.x, b.y - 16 + bobY, 13, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // 머리카락
+            ctx.fillStyle = hairColor;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y - 20 + bobY, 13, Math.PI, Math.PI * 2);
+            ctx.fill();
+
+            // 눈 & 성난 표정
+            ctx.fillStyle = '#1b1b1b';
+            ctx.beginPath();
+            ctx.arc(b.x - 4.5, b.y - 16 + bobY, 2.2, 0, Math.PI * 2);
+            ctx.arc(b.x + 4.5, b.y - 16 + bobY, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#c62828';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(b.x - 8, b.y - 21 + bobY);
+            ctx.lineTo(b.x - 1.5, b.y - 18 + bobY);
+            ctx.moveTo(b.x + 8, b.y - 21 + bobY);
+            ctx.lineTo(b.x + 1.5, b.y - 18 + bobY);
+            ctx.stroke();
+
+            // 입
+            ctx.strokeStyle = '#4e342e';
+            ctx.beginPath();
+            ctx.arc(b.x, b.y - 10 + bobY, 4, 0.1 * Math.PI, 0.9 * Math.PI);
+            ctx.stroke();
+
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(badgeText, b.x, b.y - 34 + bobY);
+          }
+          ctx.restore();
+        }
+
+        // 플레이어 똥 렌더링
+        const p = state.player;
+        const py = p.y - p.z;
+        // 그림자
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y + 14, 18, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawPoopCharacter(ctx, p.x, py, p.r, true, false);
+
+        // 플레이어 투사체
+        state.projectiles.forEach(pr => {
+          ctx.fillStyle = pr.kind === 'dagger_beam' ? '#69f0ae' : (pr.kind === 'bazooka' ? '#4e270c' : '#8d4919');
+          ctx.beginPath();
+          ctx.arc(pr.x, pr.y, pr.kind === 'bazooka' ? 20 : 8, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // 적 투사체 (보스 기술별 비주얼)
+        state.enemyProjectiles.forEach(ep => {
+          ctx.save();
+          ctx.fillStyle = ep.color;
+          ctx.beginPath();
+          ctx.arc(ep.x, ep.y, ep.r, 0, Math.PI * 2);
+          ctx.fill();
+
+          const iconMap = {
+            kick: '🦵',
+            punch: '👊',
+            eye_beam: '👁️',
+            vote: '🗳️',
+            glasses_beam: '👓',
+            pencil_case: '✏️',
+            seduce: '💋',
+            poop_gun: '🔫',
+            patrol: '🚨',
+            whistle: '🔦',
+            coaster_dash: '🎢',
+            tornado: '🌪️',
+            scream: '🔊',
+            beep: '📡',
+            sniffer_dog: '🐕',
+            bag: '🧳',
+            guard_shot: '🕶️',
+            flush_wave: '🌊',
+            toilet_bomb: '💣'
+          };
+          if (iconMap[ep.skillKind]) {
+            ctx.font = 'bold 13px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(iconMap[ep.skillKind], ep.x, ep.y + 4);
+          }
+          ctx.restore();
+        });
+
+        // 보스 기술명 팝업 텍스트
+        state.bossFx.forEach(fx => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, fx.life));
+          ctx.fillStyle = 'rgba(0,0,0,0.65)';
+          drawRoundedRect(ctx, fx.x - 85, fx.y - 14, 170, 22, 8);
+          ctx.fill();
+          ctx.fillStyle = fx.color || '#ffd54f';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(fx.text, fx.x, fx.y + 1);
+          ctx.restore();
+        });
+
+        // 파티클
+        state.particles.forEach(pt => {
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      requestAnimationFrame(gameLoop);
+    })();
+  </script>
+
+  <script>
+    (function () {
+      function switchGameScreen(targetName) {
+        try {
+          var ids = ['thumb-screen', 'info-screen', 'story-screen', 'ending-screen'];
+          for (var i = 0; i < ids.length; i++) {
+            var el = document.getElementById(ids[i]);
+            if (el) {
+              if (ids[i] === targetName + '-screen') {
+                el.classList.add('active');
+                el.style.display = 'flex';
+              } else {
+                el.classList.remove('active');
+                el.style.display = 'none';
+              }
+            }
+          }
+          var hud = document.getElementById('hud');
+          if (hud) {
+            if (targetName === 'hud') {
+              hud.classList.add('active');
+              hud.style.display = 'block';
+            } else {
+              hud.classList.remove('active');
+              hud.style.display = 'none';
+            }
+          }
+          if (targetName === 'story' && typeof window.startStorySequence === 'function') {
+            window.startStorySequence();
+          }
+        } catch (err) {}
+      }
+
+      window.__switchGameScreen = switchGameScreen;
+
+      function bindAllNavButtons() {
+        var startBtn = document.getElementById('start-thumb-btn');
+        var okBtn = document.getElementById('info-ok-btn');
+        var skipBtn = document.getElementById('skip-story-btn');
+
+        if (startBtn && !startBtn.dataset.boundV6) {
+          startBtn.dataset.boundV6 = '1';
+          var onStart = function (e) {
+            if (e) e.preventDefault();
+            switchGameScreen('info');
+          };
+          startBtn.addEventListener('click', onStart);
+          startBtn.onclick = onStart;
+        }
+
+        if (okBtn && !okBtn.dataset.boundV6) {
+          okBtn.dataset.boundV6 = '1';
+          var onOk = function (e) {
+            if (e) e.preventDefault();
+            switchGameScreen('story');
+          };
+          okBtn.addEventListener('click', onOk);
+          okBtn.onclick = onOk;
+        }
+
+        if (skipBtn && !skipBtn.dataset.boundV7) {
+          skipBtn.dataset.boundV7 = '1';
+          var onSkip = function (e) {
+            if (e) e.preventDefault();
+            if (typeof window.handleSkipStoryNow === 'function') {
+              window.handleSkipStoryNow();
+            } else if (typeof window.enterStage === 'function') {
+              window.enterStage(1, { fromSave: false });
+              switchGameScreen('hud');
+            } else {
+              switchGameScreen('hud');
+            }
+          };
+          skipBtn.addEventListener('click', onSkip);
+          skipBtn.onclick = onSkip;
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bindAllNavButtons);
+      } else {
+        bindAllNavButtons();
+      }
+      setTimeout(bindAllNavButtons, 100);
+    })();
+  </script>
+
+</body>
+</html>
